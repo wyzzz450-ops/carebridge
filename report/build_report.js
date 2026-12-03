@@ -502,7 +502,7 @@ const appA = [
     ["physical_model/supabase_part3_steps.md", "Cloud deployment steps"],
     ["workflow/", "Use-case and BPMN diagrams (SVG, PNG) and the script that draws them"],
     ["ml/prepare_nhanes.py, train_risk_model.py, county_segments.py", "Data preparation and the two models"],
-    ["ml/make_load_sql.py, export_for_report.py, run_all.sh", "Write SQL file 10 and the numbers for this report; run everything"],
+    ["ml/make_load_sql.py, run_all.sh", "Write SQL file 10; run everything"],
     ["ml/outputs/", "Metrics (JSON), fairness and segment tables (CSV), charts, trained model, 10_load_model_outputs.sql"],
     ["bigquery/", "bq_analytics.sql and bq_steps.md"],
     ["frontend/index.html", "Clickable prototype of the quote-to-policy workflow (Appendix C)"],
