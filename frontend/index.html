@@ -102,8 +102,8 @@ h3{margin:0 0 10px;font-size:18px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .brow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:5px 0;font-size:14px}
 .brow .n{text-align:right;font-variant-numeric:tabular-nums}
-.stack{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--panel)}
-.stack span{height:100%}
+.sbar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--panel)}
+.sbar span{height:100%}
 .segs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:16px 0}
 .sg{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .sg.mine{border:2px solid var(--em)}
@@ -117,19 +117,37 @@ h3{margin:0 0 10px;font-size:18px}
 .tag{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pink);color:var(--pinkink);white-space:nowrap}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
 .two .p{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.bl:empty{display:none}
+.bl{border-top:1px solid var(--line)}
+.bl h4{margin:0 0 6px;font-size:15px}
+.bl li{font-size:14px;padding:4px 0;list-style:none}
+.bl ul{margin:0;padding:0}
+.acct{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:14px 0 16px}
+.acct .p,.prof{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.prof dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 10px;margin:0;font-size:15px}
+.prof dt{color:var(--mute)}
+.prof dd{margin:0}
+.tl{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.tl time{color:var(--mute);font-variant-numeric:tabular-nums}
+.tl .new{font-weight:600}
+.tl .k{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:var(--panel);color:var(--emd);border:1px solid var(--line)}
+.st{font-size:12.5px;font-weight:700;white-space:nowrap}
+@media(max-width:800px){.acct{grid-template-columns:minmax(0,1fr)}}
 .bar{display:none}
 .foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.card{position:static}.bar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-weight:700}}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 80px;}.row .tb{grid-column:1}.row .x{grid-column:2;justify-self:end}.area{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:no-preference){.total{transition:color .3s}.flash{color:var(--em)}}
 </style>
+<script>window.CBQ=[];window.cbActivity=function(){window.CBQ.push([].slice.call(arguments))};</script>
 </head>
 <body>
 <header class="top">
 <h1>CareBridge member and staff prototype</h1>
 <p>Clickable front end for the Part III database. Every screen reads the same test data, rules and views as our SQL files, and shows the rows it would write.</p>
 <nav class="tabs" aria-label="Modules">
-<a href="#quote" data-v="quote">Get a quote</a><a href="#doctors" data-v="doctors">Find a doctor</a><a href="#claims" data-v="claims">Claims dashboard</a><a href="#insights" data-v="insights">County insights</a>
+<a href="#quote" data-v="quote">Get a quote</a><a href="#doctors" data-v="doctors">Find a doctor</a><a href="#claims" data-v="claims">Claims dashboard</a><a href="#insights" data-v="insights">County insights</a><a href="#account" data-v="account">My account</a>
 </nav>
 </header>
 <section class="view" id="v-quote">
@@ -188,6 +206,7 @@ h3{margin:0 0 10px;font-size:18px}
 <div><label for="f-county">County</label><select id="f-county"></select></div>
 <div><label for="f-mode">Visit type</label><select id="f-mode"><option value="">Any</option><option value="IN_PERSON">In person</option><option value="ONLINE">Online</option></select></div>
 <label class="chk" for="f-net"><input type="checkbox" id="f-net" checked>In network only</label>
+<button class="btn" id="f-go" type="button">Search doctors</button>
 </div>
 <p class="meta" id="docCount"></p>
 <div id="docList"></div>
@@ -196,6 +215,7 @@ h3{margin:0 0 10px;font-size:18px}
 <aside class="card" aria-live="polite">
 <div class="hd"><b>Your booking</b><span class="pill" id="bkStatus">NONE</span></div>
 <div class="bd" id="bkBody"></div>
+<div class="bd bl" id="bkList"></div>
 </aside>
 </main>
 </section>
@@ -238,6 +258,21 @@ h3{margin:0 0 10px;font-size:18px}
 </div>
 </section>
 
+<section class="view" id="v-account" hidden>
+<div class="band">
+<div class="kh"><h2 class="big">Elena Corhon's account</h2><button class="btn ghost" id="acReset" type="button">Clear this session</button></div>
+<p class="hint">One customer profile that gathers everything this member did: visits, claims, quotes and every action taken in this prototype. Test member, party 200124. In production each list is a query on ods.appointment, ods.claim, ods.quote and ods.quote_event for this party.</p>
+<div class="acct">
+<div class="p prof" id="acProfile"></div>
+<div class="p"><h3>Activity</h3><ul class="tl" id="acTimeline"></ul></div>
+</div>
+<div class="two">
+<div class="p"><h3>Visits</h3><div class="scroll"><table><thead><tr><th>Visit</th><th>When</th><th>Doctor</th><th>Status</th></tr></thead><tbody id="acVisits"></tbody></table></div></div>
+<div class="p"><h3>Quotes</h3><div class="scroll"><table><thead><tr><th>Quote</th><th>Date</th><th>Status</th><th class="n">Per month</th></tr></thead><tbody id="acQuotes"></tbody></table></div>
+<h3 style="margin-top:16px">Claims</h3><div class="scroll"><table><thead><tr><th>Claim</th><th>Visit</th><th>Submitted</th><th>Status</th><th class="n">Billed</th></tr></thead><tbody id="acClaims"></tbody></table></div></div>
+</div>
+</div>
+</section>
 <p class="foot">Test data only: plans, rates, providers, members and claims are fictional (generated by 08_volume_data.sql); county segments come from real CDC PLACES data. Rating follows the ACA rule used in our schema: price varies only by age, tobacco use, rating area and family size. The county health segment comes from our K-means model and is shown to staff for planning; it never changes the price.</p>
 <script>
 {
@@ -281,7 +316,11 @@ function problems(){
  if(S.members.find(m=>m.role==="APPLICANT"&&m.age<18))out.push("The applicant must be 18 or older.");
  return out;
 }
-function ev(type,actor,detail){S.events.push({seq:S.events.length+1,at:new Date(),type,actor,detail:detail||{}})}
+function ev(type,actor,detail){S.events.push({seq:S.events.length+1,at:new Date(),type,actor,detail:detail||{}});
+ const L={PRESENTED:"presented",ACCEPTED:"accepted",DECLINED:"declined",EXPIRED:"expired",POLICY_ISSUED:"converted to a policy"};
+ if(L[type]){const r=price(),st={PRESENTED:"PRESENTED",ACCEPTED:"ACCEPTED",DECLINED:"DECLINED",EXPIRED:"EXPIRED",POLICY_ISSUED:"CONVERTED"}[type];
+  window.cbActivity("quote",`Quote Q-${String(S.qid).padStart(6,"0")} ${L[type]}: ${r.p.name}, ${S.members.length} ${S.members.length===1?"person":"people"}, $${(r.total||0).toFixed(2)} a month`+(S.policy&&type==="POLICY_ISSUED"?` (policy ${S.policy.num})`:""),
+   {ref:"Q-"+String(S.qid).padStart(6,"0"),status:st,amount:r.total,plan:r.p.name})}}
 function locked(){return ["ACCEPTED","CONVERTED","DECLINED"].includes(S.status)}
 function reprice(){
  if(locked())return;
@@ -387,22 +426,25 @@ const DAY=t=>{const d=new Date(t.slice(0,10)+"T12:00:00");return d.toLocaleDateS
 const HM=t=>{let h=+t.slice(11,13);const m=t.slice(14,16);return (h>12?h-12:h)+":"+m+(h>=12?" pm":" am")};
 
 /* ---------- router ---------- */
-const VIEWS=["quote","doctors","claims","insights"];
+const VIEWS=["quote","doctors","claims","insights","account"];
 function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"quote";
  VIEWS.forEach(x=>{$("v-"+x).hidden=x!==v});
  document.querySelectorAll(".tabs a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.v===v)||a.removeAttribute("aria-current"));
  document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
- if(v==="claims")drawClaims();}
+ if(v==="claims")drawClaims();
+ if(v==="account")renderAccount();}
 addEventListener("hashchange",route);
 
 /* ---------- find a doctor ---------- */
 const DIR=D.dir.map(r=>({id:r[0],name:r[1],spec:r[2],fac:r[3],facId:r[4],county:r[5],city:r[6],fee:r[7],inP:r[8],onl:r[9],net:r[10]}));
 const SLOTS=D.slots.map(r=>({pid:r[0],t:r[1],mode:r[2],fac:r[3],taken:false}));
 let pick=null,booked=null,apptSeq=90001;
+const BOOKINGS=[];
 $("f-spec").innerHTML=Object.entries(D.spec).map(([k,v])=>`<option value="${esc(k)}" ${k==="207RC0000X"?"selected":""}>${esc(v)}</option>`).join("");
 $("f-county").innerHTML=`<option value="">All four counties</option>`+Object.entries(COUNTY).map(([k,v])=>`<option value="${k}" ${k==="36081"?"selected":""}>${esc(v)}</option>`).join("");
+let F={sp:"207RC0000X",co:"36081",mo:"",net:true};
 function renderDocs(){
- const sp=$("f-spec").value,co=$("f-county").value,mo=$("f-mode").value,net=$("f-net").checked;
+ const sp=F.sp,co=F.co,mo=F.mo,net=F.net;
  const docs=DIR.filter(d=>d.spec===sp&&(!co||d.county===co)&&(!net||d.net==="IN"));
  const rows=docs.map(d=>{const ss=SLOTS.filter(s=>s.pid===d.id&&!s.taken&&(!mo||s.mode===mo));return {d,ss}}).filter(x=>x.ss.length);
  $("docCount").textContent=`${rows.length} ${rows.length===1?"doctor":"doctors"} with open slots, ${rows.reduce((a,x)=>a+x.ss.length,0)} slots`;
@@ -413,6 +455,7 @@ function renderDocs(){
 }
 function renderBooking(){
  const b=$("bkBody");
+ setTimeout(sessionList,0);
  if(booked){const s=SLOTS[booked.k],d=DIR.find(x=>x.id===s.pid);
   $("bkStatus").textContent="BOOKED";$("bkStatus").className="pill";
   b.innerHTML=`<div class="done"><b>${esc(booked.num)}</b>${esc(DAY(s.t))}, ${esc(HM(s.t))} with Dr ${esc(d.name)} (${s.mode==="ONLINE"?"online":esc(d.fac)})</div>
@@ -432,7 +475,7 @@ VALUES ('${booked.num}', 10374, 200124, 'ELIGIBLE', 'PRIMARY');`+(booked.cancell
 
 UPDATE ods.appointment SET status = 'CANCELLED'
 WHERE appointment_number = '${booked.num}';  -- slot is OPEN again`:""))}</div></details>`;
-  $("bkCancel").onclick=()=>{SLOTS[booked.k].taken=false;booked.cancelled=true;$("bkStatus").textContent="CANCELLED";$("bkStatus").className="pill DECLINED";renderDocs();$("bkCancel").disabled=true};
+  $("bkCancel").onclick=()=>{SLOTS[booked.k].taken=false;booked.cancelled=true;booked.status="CANCELLED";logAct("visit",`Cancelled visit ${booked.num} (${DAY(s.t)}, ${HM(s.t)}, Dr ${d.name}); the slot is open again`,{ref:booked.num});$("bkStatus").textContent="CANCELLED";$("bkStatus").className="pill DECLINED";renderDocs();$("bkCancel").disabled=true};
   $("bkNew").onclick=()=>{booked=null;pick=null;renderDocs();renderBooking()};
   if(booked.cancelled){$("bkStatus").textContent="CANCELLED";$("bkStatus").className="pill DECLINED";$("bkCancel").disabled=true}
   return}
@@ -443,9 +486,12 @@ WHERE appointment_number = '${booked.num}';  -- slot is OPEN again`:""))}</div><
  <p class="meta">Dr ${esc(d.name)} · ${esc(D.spec[d.spec])} · ${s.mode==="ONLINE"?"online visit":esc(d.fac)+", "+esc(d.city)} · fee ${money(d.fee)}</p>
  <label for="bkReason">Reason for visit</label><select id="bkReason"><option>Follow-up</option><option>Chest pain review</option><option>Blood pressure review</option><option>Blood sugar review</option><option>Annual check-up</option></select>
  <div class="acts"><button class="btn" id="bkGo" type="button">Book this visit</button></div>`;
- $("bkGo").onclick=()=>{SLOTS[pick].taken=true;booked={k:pick,num:"A-2026-"+(apptSeq++),reason:$("bkReason").value,cancelled:false};pick=null;renderDocs();renderBooking()};
+ $("bkGo").onclick=()=>{SLOTS[pick].taken=true;booked={k:pick,num:"A-2026-"+(apptSeq++),reason:$("bkReason").value,cancelled:false,status:"BOOKED"};BOOKINGS.push(booked);
+ logAct("visit",`Booked visit ${booked.num}: ${DAY(s.t)}, ${HM(s.t)} with Dr ${d.name} (${D.spec[d.spec]}), reason: ${booked.reason}`,{ref:booked.num});pick=null;renderDocs();renderBooking()};
 }
-["f-spec","f-county","f-mode","f-net"].forEach(id=>$(id).onchange=()=>{pick=null;renderDocs();renderBooking()});
+["f-spec","f-county","f-mode","f-net"].forEach(id=>$(id).onchange=()=>{$("docCount").textContent="Filters changed: press Search doctors to update the list."});
+$("f-go").onclick=()=>{F={sp:$("f-spec").value,co:$("f-county").value,mo:$("f-mode").value,net:$("f-net").checked};pick=null;renderDocs();renderBooking();
+ logAct("search",`Searched ${D.spec[F.sp]} doctors in ${F.co?COUNTY[F.co]:"all four counties"}${F.mo?(F.mo==="ONLINE"?", online":", in person"):""}${F.net?", in network":""}: ${$("docCount").textContent}`)};
 
 /* ---------- claims dashboard ---------- */
 const ST=[["PAID","Paid","var(--em)"],["APPROVED","Approved","#5fb98f"],["PARTLY_APPROVED","Partly approved","#a9d9c1"],["SUBMITTED","Pending","#b8c2bd"],["DENIED","Denied","#d0506f"]];
@@ -464,7 +510,7 @@ function drawClaims(){
  $("legend").innerHTML=ST.map(([,l,c])=>`<span><i style="background:${c}"></i>${l}</span>`).join("");
  const mx=Math.max(...M.map(x=>x.n));
  const mon=m=>new Date(m+"-15T12:00:00").toLocaleDateString("en-US",{month:"short"});
- $("bars").innerHTML=M.map(x=>`<div class="brow"><span>${mon(x.m)}</span><div class="stack" style="width:${(100*x.n/mx).toFixed(1)}%">${ST.map(([k,l,c])=>`<span title="${l}: ${x[k]}" style="width:${(100*x[k]/x.n).toFixed(2)}%;background:${c}"></span>`).join("")}</div><span class="n">${x.n.toLocaleString("en-US")}</span></div>`).join("");
+ $("bars").innerHTML=M.map(x=>`<div class="brow"><span>${mon(x.m)}</span><div class="sbar" style="width:${(100*x.n/mx).toFixed(1)}%">${ST.map(([k,l,c])=>`<span title="${l}: ${x[k]}" style="width:${(100*x[k]/x.n).toFixed(2)}%;background:${c}"></span>`).join("")}</div><span class="n">${x.n.toLocaleString("en-US")}</span></div>`).join("");
  document.querySelector("#clTable tbody").innerHTML=M.map(x=>`<tr><td>${mon(x.m)} 2026</td><td class="n">${x.n.toLocaleString("en-US")}</td><td class="n">${money(x.b)}</td><td class="n">${money(x.a)}</td><td class="n">${x.DENIED}</td><td class="n">${x.SUBMITTED}</td></tr>`).join("");
 }
 
@@ -475,6 +521,53 @@ $("segs").innerHTML=D.segs.map(g=>`<div class="sg ${ours.has(g.no)?"mine":""}"><
  ${MS.map(([k,l])=>`<div class="mrow"><span>${l}</span><div class="tr"><span style="width:${Math.min(100,g.m[k]/(k==="CHECKUP"?100:50)*100).toFixed(1)}%"></span></div><span class="v">${g.m[k].toFixed(1)}%</span></div>`).join("")}
  <div class="who"><b>${g.members?g.members.toLocaleString("en-US")+" test members":"No members yet"}</b>${g.members?`, ${g.quotes.toLocaleString("en-US")} quotes`:""}<br><small style="color:var(--mute)">e.g. ${g.examples.map(esc).join("; ")}</small></div></div>`).join("");
 $("ourBody").innerHTML=D.ours.map(([f,n,s])=>`<tr><td>${esc(n)}</td><td>${AREA[f]}</td><td>S${s}</td><td class="n">${(D.mem_by_county[f]||0).toLocaleString("en-US")}</td></tr>`).join("");
+
+
+/* ---------- customer account and activity log ---------- */
+const ME={id:200124,name:"Elena Corhon",dob:"1987-07-09",addr:"169 Synthetic Street, Brooklyn, NY 11201",county:"36047",policy:"SYN-000124",plan:"Quillan Gold PPO",since:"2026-01-01",consent:"2026-01-02"};
+const HIST={visits:[["S-39864","2026-02-08 12:00","Casey Jensen-69","Pulmonary Disease","COMPLETED"],["S-10427","2027-01-09 12:00","Jordan Singh-18","Endocrinology, Diabetes & Metabolism","BOOKED"]],
+ claims:[["SC-39864","S-39864","2026-02-09","APPROVED",166.86]],
+ quotes:[["Q-000124","2026-10-26","CONVERTED",454.51],["Q-010124","2026-11-17","EXPIRED",670.90]]};
+let ACT=[];
+const KEY="carebridge-proto-v1";
+function save(){try{localStorage.setItem(KEY,JSON.stringify({act:ACT,bk:BOOKINGS.map(b=>({k:b.k,num:b.num,reason:b.reason,status:b.status,cancelled:b.cancelled})),seq:apptSeq}))}catch(e){}}
+function load(){try{const o=JSON.parse(localStorage.getItem(KEY)||"null");if(!o)return;ACT=o.act||[];apptSeq=o.seq||apptSeq;
+ (o.bk||[]).forEach(b=>{if(SLOTS[b.k]){BOOKINGS.push(b);if(b.status==="BOOKED")SLOTS[b.k].taken=true}})}catch(e){}}
+function logAct(kind,text,meta){ACT.push({at:new Date().toISOString(),kind,text,meta:meta||{}});save();renderAccount();sessionList()}
+window.cbActivity=(k,t,m)=>logAct(k,t,m);
+function sessionList(){
+ const el=$("bkList");if(!el)return;
+ el.innerHTML=BOOKINGS.length?`<h4>Your visits this session (${BOOKINGS.length})</h4><ul>${BOOKINGS.slice().reverse().map(b=>{const s=SLOTS[b.k],d=DIR.find(x=>x.id===s.pid);
+  return `<li><b>${esc(b.num)}</b> · ${esc(DAY(s.t))} ${esc(HM(s.t))} · Dr ${esc(d.name)} · <span class="st" style="color:${b.status==="BOOKED"?"var(--emd)":"var(--pinkink)"}">${b.status}</span></li>`}).join("")}</ul><p class="f"><a href="#account">See everything in My account</a></p>`:"";
+}
+const stamp=iso=>{const d=new Date(iso);return d.toLocaleDateString("en-US",{month:"short",day:"numeric"})+" "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"})};
+const dshort=t=>new Date(t.slice(0,10)+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+function renderAccount(){
+ if(!$("acProfile"))return;
+ const seg=(D.ours.find(o=>o[0]===ME.county)||[])[2];
+ const up=HIST.visits.filter(v=>v[4]==="BOOKED").length+BOOKINGS.filter(b=>b.status==="BOOKED").length;
+ const sq={};ACT.filter(a=>a.kind==="quote").forEach(a=>{sq[a.meta.ref]=a});
+ $("acProfile").innerHTML=`<h3>Profile</h3><dl>
+  <dt>Member</dt><dd>${ME.name} (party ${ME.id})</dd><dt>Born</dt><dd>${dshort(ME.dob)}</dd>
+  <dt>Home</dt><dd>${ME.addr}</dd><dt>County</dt><dd>Kings County, rating area NY-RA4, health segment S${seg}</dd>
+  <dt>Policy</dt><dd>${ME.policy} · ${ME.plan} · active since ${dshort(ME.since)}</dd>
+  <dt>Consent</dt><dd>Analytics, granted ${dshort(ME.consent)}</dd>
+  <dt>At a glance</dt><dd>${up} upcoming ${up===1?"visit":"visits"}, ${HIST.claims.length} claim, ${HIST.quotes.length+Object.keys(sq).length} quotes, ${ACT.length} actions this session</dd></dl>`;
+ const hist=[...HIST.visits.map(v=>({at:v[1].replace(" ","T")+":00",kind:"visit",text:`Visit ${v[0]} ${v[4]==="COMPLETED"?"completed":"booked"} with Dr ${v[2]} (${v[3]})`})),
+  ...HIST.claims.map(c=>({at:c[2]+"T12:00:00",kind:"claim",text:`Claim ${c[0]} submitted for visit ${c[1]}: $${c[4].toFixed(2)} billed, ${c[3].toLowerCase()}`})),
+  ...HIST.quotes.map(q=>({at:q[1]+"T12:00:00",kind:"quote",text:`Quote ${q[0]} created on the web: $${q[3].toFixed(2)} a month, now ${q[2].toLowerCase()}`})),
+  {at:ME.since+"T00:00:00",kind:"policy",text:`Policy ${ME.policy} (${ME.plan}) became active`}];
+ const all=[...ACT.map(a=>({...a,new:true})).reverse(),...hist.sort((a,b)=>b.at.localeCompare(a.at))];
+ $("acTimeline").innerHTML=all.map(a=>`<li class="${a.new?"new":""}"><time>${a.new?stamp(a.at):dshort(a.at)}</time><span><span class="k">${esc(a.kind)}</span>${esc(a.text)}${a.new?" <small style=\"color:var(--mute)\">· this session</small>":""}</span></li>`).join("");
+ $("acVisits").innerHTML=[...BOOKINGS.slice().reverse().map(b=>{const s=SLOTS[b.k],d=DIR.find(x=>x.id===s.pid);return [b.num,s.t,d.name,b.status]}),
+  ...HIST.visits.map(v=>[v[0],v[1],v[2],v[4]])].map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(dshort(r[1]))} ${esc(HM(r[1]))}</td><td>Dr ${esc(r[2])}</td><td><span class="st">${esc(r[3])}</span></td></tr>`).join("");
+ $("acQuotes").innerHTML=[...Object.values(sq).reverse().map(a=>[a.meta.ref,a.at,a.meta.status,a.meta.amount]),...HIST.quotes.map(q=>[q[0],q[1],q[2],q[3]])]
+  .map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(dshort(r[1]))}</td><td><span class="st">${esc(r[2])}</span></td><td class="n">$${Number(r[3]||0).toFixed(2)}</td></tr>`).join("");
+ $("acClaims").innerHTML=HIST.claims.map(c=>`<tr><td>${c[0]}</td><td>${c[1]}</td><td>${dshort(c[2])}</td><td><span class="st">${c[3]}</span></td><td class="n">$${c[4].toFixed(2)}</td></tr>`).join("");
+}
+$("acReset").onclick=()=>{BOOKINGS.forEach(b=>{if(b.status==="BOOKED")SLOTS[b.k].taken=false});BOOKINGS.length=0;ACT=[];booked=null;pick=null;try{localStorage.removeItem(KEY)}catch(e){}renderDocs();renderBooking();renderAccount()};
+load();
+(window.CBQ||[]).forEach(a=>logAct(a[0],a[1],a[2]));window.CBQ=[];
 
 renderDocs();renderBooking();route();
 }
