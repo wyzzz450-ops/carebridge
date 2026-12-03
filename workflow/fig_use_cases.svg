@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="860" viewBox="0 0 1400 860" font-family="Helvetica,Arial,sans-serif">
+<rect width="1400" height="860" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#34495E" stroke-width="1.4"/></marker></defs>
+<text x="700" y="32" font-size="18" font-weight="bold" text-anchor="middle" fill="#14213D">Quote and enrol: UML use-case diagram</text>
+<rect x="300" y="60" width="800" height="780" rx="10" fill="#FAFBFD" stroke="#34495E" stroke-width="1.4"/>
+<text x="700" y="86" font-size="14" font-weight="bold" text-anchor="middle" fill="#14213D">CareBridge: quote and enrolment</text>
+<ellipse cx="520" cy="140" rx="115.0" ry="29.0" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="520" y="137.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC1 Browse plans</text>
+<text x="520" y="151.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">and benefits</text>
+<ellipse cx="520" cy="260" rx="115.0" ry="29.0" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="520" y="264.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC2 Request a quote</text>
+<ellipse cx="880" cy="160" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="157.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC3 Enter household</text>
+<text x="880" y="171.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">members</text>
+<ellipse cx="880" cy="250" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="247.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC4 Verify address and</text>
+<text x="880" y="261.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">derive rating area</text>
+<ellipse cx="880" cy="345" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="342.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC5 Price the quote</text>
+<text x="880" y="356.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">from the rate book</text>
+<ellipse cx="520" cy="430" rx="115.0" ry="29.0" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="520" y="427.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC6 Review and</text>
+<text x="520" y="441.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">accept the quote</text>
+<ellipse cx="880" cy="455" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="452.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC7 Decline or let</text>
+<text x="880" y="466.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">the quote expire</text>
+<ellipse cx="520" cy="680" rx="115.0" ry="29.0" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="520" y="677.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC8 Enrol and</text>
+<text x="520" y="691.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">issue the policy</text>
+<ellipse cx="880" cy="560" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="564.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC9 Verify identity</text>
+<ellipse cx="880" cy="660" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="657.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC10 Set up premium</text>
+<text x="880" y="671.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">payment</text>
+<ellipse cx="880" cy="770" rx="115.0" ry="29.0" fill="#F3F6FA" stroke="#34495E" stroke-width="1.3"/>
+<text x="880" y="767.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">UC11 Create policy, parties,</text>
+<text x="880" y="781.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">benefits, first premium</text>
+<circle cx="130" cy="156" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="130" y1="166" x2="130" y2="194" stroke="#34495E" stroke-width="1.3"/>
+<line x1="114" y1="176" x2="146" y2="176" stroke="#34495E" stroke-width="1.3"/>
+<line x1="130" y1="194" x2="117" y2="214" stroke="#34495E" stroke-width="1.3"/>
+<line x1="130" y1="194" x2="143" y2="214" stroke="#34495E" stroke-width="1.3"/>
+<text x="130" y="231.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Prospective</text>
+<text x="130" y="244.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">customer</text>
+<circle cx="130" cy="386" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="130" y1="396" x2="130" y2="424" stroke="#34495E" stroke-width="1.3"/>
+<line x1="114" y1="406" x2="146" y2="406" stroke="#34495E" stroke-width="1.3"/>
+<line x1="130" y1="424" x2="117" y2="444" stroke="#34495E" stroke-width="1.3"/>
+<line x1="130" y1="424" x2="143" y2="444" stroke="#34495E" stroke-width="1.3"/>
+<text x="130" y="461.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Employer benefits</text>
+<text x="130" y="474.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">administrator</text>
+<circle cx="130" cy="606" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="130" y1="616" x2="130" y2="644" stroke="#34495E" stroke-width="1.3"/>
+<line x1="114" y1="626" x2="146" y2="626" stroke="#34495E" stroke-width="1.3"/>
+<line x1="130" y1="644" x2="117" y2="664" stroke="#34495E" stroke-width="1.3"/>
+<line x1="130" y1="644" x2="143" y2="664" stroke="#34495E" stroke-width="1.3"/>
+<text x="130" y="688.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Insurance agent</text>
+<rect x="1208" y="274" width="124" height="52" rx="4" fill="#F2F2F2" stroke="#34495E" stroke-width="1.2"/>
+<text x="1270" y="292" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D" font-style="italic">«system»</text>
+<text x="1270" y="313.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Rating engine</text>
+<rect x="1208" y="494" width="124" height="52" rx="4" fill="#F2F2F2" stroke="#34495E" stroke-width="1.2"/>
+<text x="1270" y="512" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D" font-style="italic">«system»</text>
+<text x="1270" y="526.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Identity</text>
+<text x="1270" y="539.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">service</text>
+<rect x="1208" y="624" width="124" height="52" rx="4" fill="#F2F2F2" stroke="#34495E" stroke-width="1.2"/>
+<text x="1270" y="642" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D" font-style="italic">«system»</text>
+<text x="1270" y="656.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Payment</text>
+<text x="1270" y="669.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">provider</text>
+<circle cx="1270" cy="736" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="1270" y1="746" x2="1270" y2="774" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1254" y1="756" x2="1286" y2="756" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1270" y1="774" x2="1257" y2="794" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1270" y1="774" x2="1283" y2="794" stroke="#34495E" stroke-width="1.3"/>
+<text x="1270" y="818.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Underwriter</text>
+<line x1="160" y1="200" x2="424.0604961193552" y2="155.9899173134408" stroke="#34495E" stroke-width="1.3"/>
+<line x1="160" y1="200" x2="424.0604961193552" y2="244.0100826865592" stroke="#34495E" stroke-width="1.3"/>
+<line x1="160" y1="200" x2="477.7786108810699" y2="403.02522361846127" stroke="#34495E" stroke-width="1.3"/>
+<line x1="160" y1="430" x2="465.8284971615943" y2="285.58098745146935" stroke="#34495E" stroke-width="1.3"/>
+<line x1="160" y1="430" x2="405.0" y2="430.0" stroke="#34495E" stroke-width="1.3"/>
+<line x1="160" y1="650" x2="493.9278076253408" y2="288.2448750725475" stroke="#34495E" stroke-width="1.3"/>
+<line x1="160" y1="650" x2="410.80765487128997" y2="670.9006379059408" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1208" y1="300" x2="981.0175931252052" y2="331.1408789919688" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1208" y1="520" x2="983.5293239659635" y2="547.3744726870776" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1208" y1="650" x2="994.1686374619414" y2="656.5192488578676" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1240" y1="780" x2="923.8665212141058" y2="586.8073185197313" stroke="#34495E" stroke-width="1.3"/>
+<line x1="597.2983882762035" y1="238.52822547883238" x2="802.7016117237965" y2="181.47177452116762" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="205.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+<line x1="634.3085956190624" y1="256.82476123280384" x2="765.6914043809376" y2="253.1752387671962" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="250.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+<line x1="603.9469125150274" y1="279.82079878827034" x2="796.0530874849726" y2="325.17920121172966" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="297.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+<line x1="769.1272475184587" y1="447.30050329989297" x2="630.8727524815413" y2="437.69949670010703" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="437.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«extend»</text>
+<line x1="520.0" y1="459.0" x2="520.0" y2="651.0" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="524.0" y="550.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+<line x1="589.3822010604138" y1="656.8725996465288" x2="810.6177989395862" y2="583.1274003534712" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="615.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+<line x1="632.3068853075137" y1="673.760728594027" x2="767.6931146924863" y2="666.239271405973" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="665.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+<line x1="601.6685374509055" y1="700.4171343627264" x2="798.3314625490945" y2="749.5828656372736" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="704.0" y="720.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#4A5568" font-style="italic">«include»</text>
+</svg>

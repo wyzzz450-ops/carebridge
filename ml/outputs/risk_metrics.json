@@ -1,0 +1,95 @@
+{
+  "model_id": "NHANES-T2D-1",
+  "label": "diabetes (diagnosed or HbA1c >= 6.5%)",
+  "data": "NHANES August 2021-August 2023, adults 20+",
+  "rows_with_label": 6018,
+  "prevalence": 0.2031,
+  "features": [
+    "age",
+    "female",
+    "bmi",
+    "waist_cm",
+    "current_smoker",
+    "former_smoker",
+    "drinks_per_day",
+    "active_minutes_week",
+    "sedentary_minutes_day",
+    "sleep_hours",
+    "phq9_score",
+    "income_poverty_ratio"
+  ],
+  "cross_validation": {
+    "Logistic regression": {
+      "cv_auc_mean": 0.7571,
+      "cv_auc_sd": 0.0124
+    },
+    "Random forest": {
+      "cv_auc_mean": 0.8088,
+      "cv_auc_sd": 0.0147
+    },
+    "Gradient boosting": {
+      "cv_auc_mean": 0.7982,
+      "cv_auc_sd": 0.0111
+    }
+  },
+  "test_set": {
+    "Logistic regression": {
+      "test_auc": 0.765,
+      "brier": 0.2006
+    },
+    "Random forest": {
+      "test_auc": 0.8283,
+      "brier": 0.1684
+    },
+    "Gradient boosting": {
+      "test_auc": 0.8138,
+      "brier": 0.1568
+    }
+  },
+  "selected_model": "Random forest",
+  "selected_test_auc": 0.8283,
+  "outreach_threshold_top25pct": 0.588,
+  "lift_top25pct": 2.4,
+  "fairness_gaps": {
+    "age_band": {
+      "auc_gap": 0.139,
+      "tpr_gap": 0.7
+    },
+    "race_eth": {
+      "auc_gap": 0.102,
+      "tpr_gap": 0.389
+    },
+    "sex": {
+      "auc_gap": 0.018,
+      "tpr_gap": 0.074
+    }
+  },
+  "lr_odds_ratio_per_sd": {
+    "age": 2.3,
+    "waist_cm": 1.67,
+    "sedentary_minutes_day": 1.1,
+    "phq9_score": 1.07,
+    "bmi": 1.06,
+    "current_smoker": 1.05,
+    "former_smoker": 1.03,
+    "sleep_hours": 1.02,
+    "female": 0.89,
+    "active_minutes_week": 0.88,
+    "drinks_per_day": 0.82,
+    "income_poverty_ratio": 0.67
+  },
+  "importance_auc_drop": {
+    "former_smoker": -0.0003,
+    "current_smoker": 0.0004,
+    "sedentary_minutes_day": 0.0005,
+    "female": 0.0013,
+    "sleep_hours": 0.0019,
+    "active_minutes_week": 0.005,
+    "phq9_score": 0.0076,
+    "income_poverty_ratio": 0.0088,
+    "drinks_per_day": 0.0098,
+    "bmi": 0.0279,
+    "waist_cm": 0.0602,
+    "age": 0.1005
+  }
+}

@@ -1,0 +1,5 @@
+# raw public data (download links in README)
+*.xpt
+ml/bronze_*/
+__pycache__/
+*.pyc

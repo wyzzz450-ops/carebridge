@@ -1,0 +1,55 @@
+{
+  "model_id": "PLACES-KMEANS-1",
+  "counties": 2956,
+  "measures": [
+    "CSMOKING",
+    "BINGE",
+    "LPA",
+    "SLEEP",
+    "OBESITY",
+    "DEPRESSION",
+    "DIABETES",
+    "CHD",
+    "COPD",
+    "BPHIGH",
+    "HIGHCHOL",
+    "CANCER",
+    "ACCESS2",
+    "CHECKUP"
+  ],
+  "silhouette_by_k": {
+    "3": 0.203,
+    "4": 0.2171,
+    "5": 0.1934,
+    "6": 0.1956,
+    "7": 0.2001,
+    "8": 0.1984
+  },
+  "k": 4,
+  "pca_variance": [
+    0.555,
+    0.157
+  ],
+  "segments": {
+    "0": {
+      "label": "Lower high BP, short sleep; higher binge drinking, cancer",
+      "counties": 1083,
+      "population_m": 151.9
+    },
+    "1": {
+      "label": "Near national average",
+      "counties": 985,
+      "population_m": 77.7
+    },
+    "2": {
+      "label": "Lower cancer, checkups; higher uninsured, diabetes, inactivity",
+      "counties": 293,
+      "population_m": 69.9
+    },
+    "3": {
+      "label": "Lower binge drinking, cancer; higher high BP, COPD, heart disease",
+      "counties": 595,
+      "population_m": 17.9
+    }
+  }
+}

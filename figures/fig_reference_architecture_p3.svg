@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="745" viewBox="0 0 1700 745" font-family="Helvetica,Arial,sans-serif">
+<rect width="1700" height="745" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker></defs>
+<text x="850.0" y="30" font-size="16" font-weight="bold" text-anchor="middle" fill="#14213D">CareBridge reference architecture, Part III: target on Azure, implemented on Supabase + BigQuery</text>
+<rect x="250" y="48" width="270" height="24" rx="4" fill="#E8E8E8"/>
+<text x="385.0" y="65" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">DATA</text>
+<rect x="530" y="48" width="250" height="24" rx="4" fill="#DCE6F2"/>
+<text x="655.0" y="65" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">INFORMATION</text>
+<rect x="790" y="48" width="520" height="24" rx="4" fill="#E6DDF3"/>
+<text x="1050.0" y="65" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">KNOWLEDGE</text>
+<rect x="1320" y="48" width="360" height="24" rx="4" fill="#F6EBD6"/>
+<text x="1500.0" y="65" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">WISDOM (decisions)</text>
+<text x="130" y="65" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">DIKW view</text>
+<rect x="20" y="85" width="210" height="515" rx="10" fill="#F4F4F4" stroke="#9aa5b1" stroke-width="1"/>
+<text x="125.0" y="107" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Sources</text>
+<text x="125.0" y="124" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">business view</text>
+<rect x="250" y="85" width="270" height="515" rx="10" fill="#EFEAF8" stroke="#9aa5b1" stroke-width="1"/>
+<text x="385.0" y="107" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Ingest + data lake</text>
+<text x="385.0" y="124" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">ADLS Gen2 | built: Supabase Storage</text>
+<rect x="530" y="85" width="250" height="515" rx="10" fill="#F4F4F4" stroke="#9aa5b1" stroke-width="1"/>
+<text x="655.0" y="107" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Process + learn</text>
+<text x="655.0" y="124" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">Azure ML | built: scikit-learn, BigQuery ML</text>
+<rect x="790" y="85" width="520" height="515" rx="10" fill="#EAF1FB" stroke="#9aa5b1" stroke-width="1"/>
+<text x="1050.0" y="107" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Serve: PostgreSQL (Azure | built: Supabase)</text>
+<text x="1050.0" y="124" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">partitions, materialized views, 40+ indexes</text>
+<rect x="1320" y="85" width="360" height="515" rx="10" fill="#FBF3E4" stroke="#9aa5b1" stroke-width="1"/>
+<text x="1500.0" y="107" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Decide</text>
+<text x="1500.0" y="124" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">who uses the knowledge</text>
+<rect x="35" y="140" width="180" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="160.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">CareBridge app</text>
+<text x="125.0" y="175.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">bookings, claims,</text>
+<text x="125.0" y="190.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">quotes and enrolment</text>
+<rect x="35" y="222" width="180" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="242.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">App documents</text>
+<text x="125.0" y="257.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">visit notes, intake forms,</text>
+<text x="125.0" y="272.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">wearable exports, PDFs</text>
+<rect x="35" y="304" width="180" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="324.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Public health data</text>
+<text x="125.0" y="339.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">CDC PLACES, NHANES</text>
+<text x="125.0" y="354.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">2021-23, BRFSS, CDI</text>
+<rect x="35" y="386" width="180" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="406.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Social &amp; environment</text>
+<text x="125.0" y="421.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">ACS, EPA AirData,</text>
+<text x="125.0" y="436.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">USDA Food Atlas, RUCC</text>
+<rect x="35" y="468" width="180" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="495.5" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Synthetic patients</text>
+<text x="125.0" y="510.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Synthea (no real PHI)</text>
+<rect x="265" y="140" width="240" height="50" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="161.5" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Ingest: batch + stream</text>
+<text x="385.0" y="176.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">files; wearable / quote events</text>
+<rect x="265" y="230" width="240" height="70" rx="7" fill="#F7F4FC" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="254.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">BRONZE</text>
+<text x="385.0" y="269.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">raw files, immutable,</text>
+<text x="385.0" y="284.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">checksummed</text>
+<rect x="265" y="340" width="240" height="70" rx="7" fill="#F7F4FC" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="364.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">SILVER</text>
+<text x="385.0" y="379.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">typed, FIPS-keyed tables;</text>
+<text x="385.0" y="394.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">de-identified text</text>
+<rect x="265" y="450" width="240" height="70" rx="7" fill="#F7F4FC" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="474.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">GOLD</text>
+<text x="385.0" y="489.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">features, forecasts,</text>
+<text x="385.0" y="504.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">model cards</text>
+<rect x="545" y="230" width="220" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="655.0" y="250.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Curation</text>
+<text x="655.0" y="265.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">quality rules Q1-Q6,</text>
+<text x="655.0" y="280.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">quarantine on failure</text>
+<rect x="545" y="312" width="220" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="655.0" y="332.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">BigQuery analytics</text>
+<text x="655.0" y="347.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">reshape, correlate,</text>
+<text x="655.0" y="362.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">BigQuery ML k-means + logit</text>
+<rect x="545" y="450" width="220" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="655.0" y="474.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Model training</text>
+<text x="655.0" y="489.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">diabetes risk (NHANES);</text>
+<text x="655.0" y="504.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">county segments (PLACES)</text>
+<rect x="805" y="140" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="925.0" y="164.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">ods</text>
+<text x="925.0" y="179.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">party, visits, insurance,</text>
+<text x="925.0" y="194.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">quotes, rate book</text>
+<rect x="1055" y="140" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1175.0" y="164.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">ref + ext</text>
+<text x="1175.0" y="179.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">code sets, county &amp; state</text>
+<text x="1175.0" y="194.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">indicators (from silver)</text>
+<rect x="805" y="340" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="925.0" y="364.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Materialized views</text>
+<text x="925.0" y="379.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">directory, claim months,</text>
+<text x="925.0" y="394.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">features, county profile</text>
+<rect x="1055" y="450" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1175.0" y="474.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">insight</text>
+<text x="1175.0" y="489.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">model registry, risk scores,</text>
+<text x="1175.0" y="504.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">county segments</text>
+<rect x="805" y="450" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="925.0" y="474.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">insight.v_patient_features</text>
+<text x="925.0" y="489.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">ods + ext + factors,</text>
+<text x="925.0" y="504.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">consented members only</text>
+<rect x="1340" y="140" width="320" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="160.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Quote and enrol</text>
+<text x="1500.0" y="175.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">price from rate book: age, tobacco,</text>
+<text x="1500.0" y="190.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">rating area, family size only</text>
+<rect x="1340" y="230" width="320" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="257.5" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Product design &amp; rate review</text>
+<text x="1500.0" y="272.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">by county segment / rating area</text>
+<rect x="1340" y="320" width="320" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="347.5" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Prevention outreach</text>
+<text x="1500.0" y="362.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">top-risk consented members, human review</text>
+<rect x="1340" y="410" width="320" height="62" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="437.5" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#14213D">Dashboards, claims forecasting</text>
+<text x="1500.0" y="452.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">&amp; provider network planning</text>
+<line x1="215" y1="253.0" x2="265" y2="173.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="215" y1="335.0" x2="265" y2="173.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="215" y1="417.0" x2="265" y2="173.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="215" y1="499.0" x2="265" y2="173.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="215,190 245,212 790,212 805,195" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="385" y1="190" x2="385" y2="230" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="265.0" x2="545" y2="261.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="280.0" x2="545" y2="343.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="545" y1="280" x2="505" y2="355" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="545" y1="343.0" x2="505" y2="385" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="385" y1="410" x2="385" y2="450" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="485.0" x2="545" y2="485.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="350" x2="1085" y2="210" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="795.0" y="275.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">load ext</text>
+<line x1="765" y1="485.0" x2="805" y2="485.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1045" y1="485" x2="1055" y2="485.0" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="925" y1="210" x2="925" y2="340" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)" stroke-dasharray="5,4"/>
+<text x="990" y="280" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">refreshed hourly /</text>
+<text x="990" y="294" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">nightly / per release</text>
+<line x1="865" y1="210" x2="865" y2="450" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)" stroke-dasharray="5,4"/>
+<line x1="1175" y1="210" x2="1025" y2="450" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)" stroke-dasharray="5,4"/>
+<line x1="1295" y1="175.0" x2="1340" y2="180" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1045" y1="195" x2="1340" y2="260" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="460" x2="1340" y2="360" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="480" x2="1340" y2="450" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="455" x2="1340" y2="195" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1500" y="525" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">Target: Azure (Data Factory, Event Hubs,</text>
+<text x="1500" y="540" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">Databricks, Azure ML, PostgreSQL).</text>
+<text x="1500" y="555" font-size="11" font-weight="normal" text-anchor="middle" fill="#2F3A4A">Built: Supabase + BigQuery sandbox</text>
+<rect x="20" y="620" width="1660" height="105" rx="10" fill="#34495E"/>
+<text x="850.0" y="645" font-size="14" font-weight="bold" text-anchor="middle" fill="#fff">Governance across every layer (keeps the lake from becoming a data swamp)</text>
+<text x="200" y="673" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#fff">Metadata</text>
+<text x="200" y="691" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">Microsoft Purview catalog,</text>
+<text x="200" y="706" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">lake.data_asset, lineage</text>
+<text x="528" y="673" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#fff">Quality</text>
+<text x="528" y="691" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">rules Q1-Q6, quarantine,</text>
+<text x="528" y="706" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">provenance on every value</text>
+<text x="856" y="673" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#fff">Security &amp; privacy</text>
+<text x="856" y="691" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">Entra ID, RBAC + ACLs, Key Vault,</text>
+<text x="856" y="706" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">encryption, HIPAA retention</text>
+<text x="1184" y="673" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#fff">Consent</text>
+<text x="1184" y="691" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">data_use_consent checked by</text>
+<text x="1184" y="706" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">views and triggers</text>
+<text x="1512" y="673" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#fff">Responsible AI</text>
+<text x="1512" y="691" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">model registry, fairness report,</text>
+<text x="1512" y="706" font-size="11" font-weight="normal" text-anchor="middle" fill="#E8EEF5">human approval, no health-status rating</text>
+</svg>

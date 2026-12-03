@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1010" viewBox="0 0 1760 1010" font-family="Helvetica,Arial,sans-serif">
+<rect width="1760" height="1010" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#34495E" stroke-width="1.4"/></marker></defs>
+<text x="880.0" y="30" font-size="18" font-weight="bold" text-anchor="middle" fill="#14213D">Quote to policy: process diagram (BPMN notation)</text>
+<rect x="20" y="50" width="1720" height="900" fill="none" stroke="#34495E" stroke-width="1.4"/>
+<rect x="20" y="50" width="1720" height="180" fill="#FFFFFF" stroke="#34495E" stroke-width="1"/>
+<rect x="20" y="50" width="34" height="180" fill="#E8EDF4" stroke="#34495E" stroke-width="1"/>
+<text x="42" y="140.0" font-size="12.5" font-weight="bold" fill="#14213D" text-anchor="middle" transform="rotate(-90 42 140.0)">Customer</text>
+<rect x="20" y="230" width="1720" height="180" fill="#F7F9FC" stroke="#34495E" stroke-width="1"/>
+<rect x="20" y="230" width="34" height="180" fill="#E8EDF4" stroke="#34495E" stroke-width="1"/>
+<text x="42" y="320.0" font-size="12.5" font-weight="bold" fill="#14213D" text-anchor="middle" transform="rotate(-90 42 320.0)">CareBridge app</text>
+<rect x="20" y="410" width="1720" height="180" fill="#FFFFFF" stroke="#34495E" stroke-width="1"/>
+<rect x="20" y="410" width="34" height="180" fill="#E8EDF4" stroke="#34495E" stroke-width="1"/>
+<text x="42" y="500.0" font-size="12.5" font-weight="bold" fill="#14213D" text-anchor="middle" transform="rotate(-90 42 500.0)">Rating &amp; scheduling</text>
+<rect x="20" y="590" width="1720" height="180" fill="#F7F9FC" stroke="#34495E" stroke-width="1"/>
+<rect x="20" y="590" width="34" height="180" fill="#E8EDF4" stroke="#34495E" stroke-width="1"/>
+<text x="42" y="680.0" font-size="12.5" font-weight="bold" fill="#14213D" text-anchor="middle" transform="rotate(-90 42 680.0)">Policy administration</text>
+<rect x="20" y="770" width="1720" height="180" fill="#FFFFFF" stroke="#34495E" stroke-width="1"/>
+<rect x="20" y="770" width="34" height="180" fill="#E8EDF4" stroke="#34495E" stroke-width="1"/>
+<text x="42" y="860.0" font-size="12.5" font-weight="bold" fill="#14213D" text-anchor="middle" transform="rotate(-90 42 860.0)">Underwriting &amp; services</text>
+<circle cx="90" cy="128.0" r="17" fill="#fff" stroke="#34495E" stroke-width="1.6"/>
+<text x="90" y="160.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">Customer</text>
+<text x="90" y="172.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">opens quote</text>
+<rect x="142" y="98.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="220" y="125.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Enter household</text>
+<text x="220" y="139.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">and plan choice</text>
+<text x="220" y="176.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">quote_member, quote_benefit</text>
+<polygon points="960,106.0 982,128.0 960,150.0 938,128.0" fill="#FFF8E6" stroke="#34495E" stroke-width="1.3"/>
+<text x="960" y="133.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">X</text>
+<text x="960" y="96.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">Accept?</text>
+<rect x="1032" y="98.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="1110" y="132.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Decline quote</text>
+<text x="1110" y="176.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">quote.status = DECLINED</text>
+<circle cx="1270" cy="128.0" r="17" fill="#fff" stroke="#34495E" stroke-width="3.5"/>
+<text x="1270" y="160.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">Quote</text>
+<text x="1270" y="172.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">declined</text>
+<rect x="1202" y="818.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="1280" y="845.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Authorize</text>
+<text x="1280" y="859.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">payment method</text>
+<text x="1280" y="896.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">policy_premium (first)</text>
+<rect x="322" y="278.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="400" y="305.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Verify address,</text>
+<text x="400" y="319.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">derive rating area</text>
+<text x="400" y="356.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">postal_address, county_rating_area</text>
+<rect x="702" y="278.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="780" y="305.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Present quote,</text>
+<text x="780" y="319.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">start 30-day clock</text>
+<text x="780" y="356.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">quote.status = PRESENTED</text>
+<circle cx="780" cy="488.0" r="17" fill="#fff" stroke="#34495E" stroke-width="1.6"/>
+<circle cx="780" cy="488.0" r="12" fill="none" stroke="#34495E" stroke-width="1"/>
+<line x1="780" y1="488.0" x2="780" y2="480.0" stroke="#34495E" stroke-width="1.3"/>
+<line x1="780" y1="488.0" x2="786" y2="488.0" stroke="#34495E" stroke-width="1.3"/>
+<text x="780" y="520.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">30 days</text>
+<text x="780" y="532.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">no answer</text>
+<rect x="882" y="458.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="960" y="492.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Expire quote</text>
+<text x="960" y="536.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">quote.status = EXPIRED</text>
+<circle cx="1110" cy="488.0" r="17" fill="#fff" stroke="#34495E" stroke-width="3.5"/>
+<text x="1110" y="520.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">Quote</text>
+<text x="1110" y="532.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">expired</text>
+<rect x="1542" y="278.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="1620" y="305.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Send policy</text>
+<text x="1620" y="319.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">documents</text>
+<text x="1620" y="356.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">lake.document</text>
+<circle cx="1620" cy="128.0" r="17" fill="#fff" stroke="#34495E" stroke-width="3.5"/>
+<text x="1620" y="160.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">Policy</text>
+<text x="1620" y="172.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">issued</text>
+<rect x="512" y="458.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="590" y="485.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Price quote from</text>
+<text x="590" y="499.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">rate book</text>
+<text x="590" y="536.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">plan_rate -&gt; quote.monthly_premium</text>
+<rect x="882" y="638.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="960" y="672.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Verify identity</text>
+<text x="960" y="716.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">quote_event IDENTITY_VERIFIED</text>
+<polygon points="1120,646.0 1142,668.0 1120,690.0 1098,668.0" fill="#FFF8E6" stroke="#34495E" stroke-width="1.3"/>
+<text x="1120" y="673.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">X</text>
+<text x="1120" y="636.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">Verified?</text>
+<rect x="1042" y="818.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="1120" y="845.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Manual review</text>
+<text x="1120" y="859.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">(underwriter)</text>
+<text x="1120" y="896.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">quote_event</text>
+<rect x="1372" y="638.0" width="156" height="60" rx="9" fill="#EAF1FB" stroke="#34495E" stroke-width="1.3"/>
+<text x="1450" y="672.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Issue policy</text>
+<text x="1450" y="716.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#5B6B80" font-style="italic">insurance_policy, policy_party, policy_benefit</text>
+<polyline points="107,128.0 142,128.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="220,158.0 220,308.0 322,308.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="400,338.0 400,488.0 512,488.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="590,458.0 590,308.0 702,308.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="858,308.0 960,308.0 960,150.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="982,128.0 1032,128.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="996" y="122.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2F3A4A">No</text>
+<polyline points="1188,128.0 1253,128.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="797,488.0 882,488.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="780,338.0 780,471.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1038,488.0 1093,488.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="938,128.0 880,128.0 880,668.0 882,668.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="866" y="122.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2F3A4A">Yes</text>
+<polyline points="1038,668.0 1098,668.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1120,690.0 1120,818.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1134" y="708.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2F3A4A">No</text>
+<polyline points="1198,848.0 1202,848.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1142,668.0 1240,668.0 1240,798.0 1250,798.0 1250,818.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1180" y="662.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2F3A4A">Yes</text>
+<polyline points="1358,848.0 1450,848.0 1450,698.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1528,668.0 1620,668.0 1620,338.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1620,278.0 1620,145.0" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="20" y="974" font-size="12" font-weight="normal" text-anchor="start" fill="#2F3A4A">Every task also appends a row to ods.quote_event (the workflow log, partitioned by month). Tables in italics are written by that task.</text>
+<text x="20" y="994" font-size="12" font-weight="normal" text-anchor="start" fill="#2F3A4A">Rating uses only age, tobacco use, rating area and family size; no health information is collected in this process.</text>
+</svg>

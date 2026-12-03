@@ -1,0 +1,5 @@
+segment,label,CSMOKING,BINGE,LPA,SLEEP,OBESITY,DEPRESSION,DIABETES,CHD,COPD,BPHIGH,HIGHCHOL,CANCER,ACCESS2,CHECKUP,counties,population_m
+0,"Lower high BP, short sleep; higher binge drinking, cancer",13.6,19.6,22.3,33.5,34.2,23.0,9.1,5.3,5.7,29.3,30.0,7.3,9.1,73.1,1083,151.9
+1,Near national average,16.9,17.6,27.0,37.8,38.4,25.3,11.0,6.0,7.3,34.1,32.6,7.2,10.5,76.1,985,77.7
+2,"Lower cancer, checkups; higher uninsured, diabetes, inactivity",15.2,16.8,30.9,38.9,37.6,21.2,13.0,6.1,6.5,33.4,32.4,5.9,21.4,71.6,293,69.9
+3,"Lower binge drinking, cancer; higher high BP, COPD, heart disease",20.9,15.2,33.7,41.6,42.4,25.4,14.2,7.1,9.1,40.4,34.3,6.6,13.5,77.5,595,17.9
