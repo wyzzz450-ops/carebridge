@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hand-laid SVG of the CareBridge reference architecture (Figure 5)."""
+"""Hand-laid SVG of the CareBridge reference architecture (Figure 8 in the report)."""
 W, H = 1700, 745
 FONT = "Helvetica,Arial,sans-serif"
 INK, LINE = "#14213D", "#34495E"

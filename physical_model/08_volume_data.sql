@@ -3,7 +3,7 @@
 -- All rows are FICTIONAL and generated. Purpose: give the planner realistic volumes so the
 -- physical design (indexes, partitions, clustering, materialized views) can be measured.
 -- Volumes: 4 provider organizations, 40 facilities, 100 providers, 10,000 patients,
--- 100,000 slots over 2026, ~59,000 appointments, ~49,000 claims, 15,000 quotes,
+-- 100,000 slots (Jan 2026 - May 2027), ~59,000 appointments, ~33,000 claims, 15,000 quotes,
 -- ~79,000 quote events. Adds roughly 130 MB, well inside the Supabase free plan (500 MB),
 -- and runs in under a minute.
 -- Every row passes the Part II constraints and triggers.

@@ -132,16 +132,16 @@ const s1 = [
   H1("1. What Part III asks and how it builds on Part II"),
   P("Part II gave CareBridge a logical schema (PostgreSQL, 53 tables in the schemas ref, ods, lake, ext and insight), a bronze / silver / gold data lake and a cloud deployment on Supabase. Part III takes that schema as given and does three new kinds of work: it decides how the data is physically stored and accessed, it designs the business process that sells a policy, and it turns the lake into models and analytics that support insurance decisions. Nothing in Part II is rewritten: every Part III file runs after Part II files 01-05, and the 22 Part II constraint tests still pass afterwards."),
   Tbl(["Requirement in the brief", "Where", "What we delivered"], [
-    ["2.1 Physical database design: indexing, partitioning, clustering, selective materialization, on an RDBMS, ideally in the cloud", "Section 2", "07_physical_design.sql: 3 partitioned tables, 20 new indexes of 5 kinds, clustering and storage settings, 4 materialized views with a refresh routine; test volume (08) and a benchmark (09); deployed on Supabase (managed PostgreSQL)"],
+    ["2.1 Physical database design: indexing, partitioning, clustering, selective materialization, on an RDBMS, ideally in the cloud", "Section 2", "07_physical_design.sql: 3 partitioned tables, 20 new indexes of 5 kinds (19 in this file, one in file 06), clustering and storage settings, 4 materialized views with a refresh routine; test volume (08) and a benchmark (09); deployed on Supabase (managed PostgreSQL)"],
     ["2.2 Business use cases and a process model for a customer who gets an insurance quote and a policy", "Section 3", "11 use cases (UML) and a BPMN process with 5 lanes; 06_quote_extension.sql adds the tables the process needs (rate book, quote, members, benefits, event log)"],
     ["3.1 Refine the use cases; evaluate Big Data ideas for the short, medium and long term", "Section 4", "10 use cases scored on value, data readiness, effort and risk, placed on a three-horizon roadmap"],
     ["3.2 Select and train machine-learning algorithms for business decisions (new products, rate revisions, risk)", "Section 5", "Model A: person-level diabetes risk from lifestyle data (NHANES), three algorithms compared, fairness audit. Model B: county risk segments (CDC PLACES, K-means). Both registered in the database"],
-    ["3.3 Keep developing the data lake / Big Data platform, show insights feeding EDA, design for growth", "Section 6", "New bronze, silver and gold objects; EDA findings; growth plan (volume, velocity, variety)"],
+    ["3.3 Keep developing the data lake / Big Data platform, show how insights feed into the EDA (Enterprise Data Architecture), design for growth", "Section 6", "New bronze, silver and gold objects; model results loaded into the insight schema (file 10); growth plan (volume, velocity, variety)"],
     ["3.4 Elaborate the reference architecture: business, application, DIKW, infrastructure, governance", "Section 7", "Updated architecture figure and one table per view"],
     ["3.5 Use cloud Big Data analytics and streaming services to extract, filter, store, analyze and present", "Section 8", "BigQuery (free sandbox) pipeline with BigQuery ML, run and compared with Python; streaming design for quote and wearable events"],
   ], [3300, 1100, 5680]),
   Gap(),
-  Note("**Cloud platforms.** Azure remains the production target described in Part II. NYU's Microsoft tenant blocks Azure for Students sign-up, so we implement on services we can use without a credit card: **Supabase** (managed PostgreSQL 16, the same engine as Azure Database for PostgreSQL) for the database, and the **Google BigQuery sandbox** for Big Data analytics. Every design choice in this report works unchanged on Azure."),
+  Note("**Cloud platforms.** Azure remains the production target described in Part II. NYU's Microsoft tenant blocks Azure for Students sign-up, so we implement on services we can use without a credit card: **Supabase** (managed PostgreSQL 16, the same engine as Azure Database for PostgreSQL) for the database, and the **Google BigQuery sandbox** for Big Data analytics. The design uses standard PostgreSQL features that Azure Database for PostgreSQL also offers (Section 7.4); we did not run it on Azure."),
 ];
 
 // ------------------------------------------------------------------------------------------
@@ -169,7 +169,7 @@ const s2 = [
     ["P4", "ods.claim (not partitioned)", "BRIN index instead (P7)", "Claim is referenced by claim_item, claim_diagnosis and lake.claim_document; partitioning would add a date column to all their keys. Revisit at about 100 million rows"],
   ], [600, 2100, 3000, 4380]),
   H2("2.3 Indexing"),
-  P("Part II already had 22 B-tree indexes on foreign keys and lookup columns. Part III adds 20 more, each chosen for one query, and uses four index types beyond the plain B-tree:"),
+  P("Part II already had 22 indexes on foreign keys and lookup columns (21 B-tree, one GIN). Part III adds 20 more, each chosen for one query, and uses four index types beyond the plain B-tree:"),
   Tbl(["Tag", "Index", "Type", "Serves", "Reason"], [
     ["P5", "ix_prov_spec_cover on provider_specialty (specialty_code) INCLUDE (provider, is_primary)", "Covering B-tree", "Q2", "The query gets every column it needs from the index (index-only scan). It replaces the Part II index on specialty_code"],
     ["P6", "ix_slot_open_provider (provider, start_time) WHERE availability = 'OPEN'", "Partial B-tree", "Q2", "Only bookable slots are indexed: smaller, and booked slots never slow the search"],
@@ -203,11 +203,11 @@ const s2 = [
   P("On Supabase seven of the eight queries are 5 to 2,149 times faster. The materialized claims view (Q4) gains the most because it replaces a four-table aggregation with a read of a few hundred rows; the clustered patient index (Q1) and the trigram index (Q7) follow. The local run gave the same picture with different absolute times (Q4 1,900x, Q1 299x). Two results need a comment:"),
   B("**Q3, BRIN: no gain at this volume** (5.2 ms against 3.6 ms on Supabase, 2.7 against 2.1 locally). At 33,000 claims the whole table fits in a few hundred pages and a full scan is cheap. BRIN pays off when the table no longer fits in memory: at 100 million claims a one-week query would read one block range out of several thousand, from an index of a few hundred kilobytes."),
   B("**Q7, trigram: the planner's choice depends on its statistics.** On Supabase the planner used the trigram index (155x faster). Locally, with the same data, it preferred a full scan of 10,000 names; when we forced the index it took 2.5 ms against 6.5 ms. The index works in both places, and the planner will choose it more consistently as the member table grows."),
-  P("The other side of every index is write cost. The 20 new indexes and the materialized-view indexes take about 6.8 MB at this volume, and each insert into appointment or quote updates a few more index entries. That is acceptable because CareBridge reads these tables far more often than it writes them."),
+  P("The other side of every index is write cost. The 20 new indexes (six of them on the materialized views) take about 6.8 MB at this volume, and each insert into appointment or quote updates a few more index entries. That is acceptable because CareBridge reads these tables far more often than it writes them."),
   H2("2.7 Deployment on Supabase"),
   P("The same files ran in the Supabase SQL Editor on the Part II project (guide: physical_model/supabase_part3_steps.md)."),
   Img("figures/screens/E_07_physical_design.png", 1495, 500, 6.6),
-  Caption("Screenshot E. Supabase after 07_physical_design.sql: 27 new objects (first rows shown: new indexes)."),
+  Caption("Screenshot E. Supabase after 07_physical_design.sql: the summary query at the end of the file returns 27 rows (first rows shown: new indexes)."),
   Gap(),
   Img("figures/screens/F_08_volume_data.png", 469, 471, 3.2),
   Caption("Screenshot F. Supabase after 08_volume_data.sql: row counts of the test volume."),
@@ -247,12 +247,12 @@ const s3fig = [
 const s3b = [
   H2("3.3 Data the workflow needs (06_quote_extension.sql)"),
   Tbl(["Table", "Holds", "Key rules enforced by the database"], [
-    ["ref.rating_area, ref.county_rating_area", "Groups of counties that share one price list", "Every county maps to exactly one rating area"],
+    ["ref.rating_area, ref.county_rating_area", "Groups of counties that share one price list", "A county maps to at most one rating area; the sample maps four counties"],
     ["ods.plan_rate", "The rate book: monthly rate per plan, area, tobacco status, age band and date", "An EXCLUDE constraint forbids two rates whose age bands and date ranges overlap; each rate records the filing (rate_revision_id) that set it"],
     ["ods.quote", "One price offer for one plan", "Status is one of 7 values; a priced quote must have a premium; CONVERTED if and only if policy_id is set; one quote creates at most one policy"],
-    ["ods.quote_member", "Who the quote covers", "One applicant per quote; age and tobacco use stored as at quote time so the price can be reproduced"],
+    ["ods.quote_member", "Who the quote covers", "At most one applicant per quote; age and tobacco use stored as at quote time so the price can be reproduced"],
     ["ods.quote_benefit", "Benefits chosen", "Composite foreign keys make it impossible to choose a benefit of another plan"],
-    ["ods.quote_event", "Every step of the process", "Append-only, partitioned by month (P1)"],
+    ["ods.quote_event", "Every step of the process", "Append-only by design (not enforced by a rule); partitioned by month (P1)"],
   ], [2700, 3200, 4180]),
   Gap(),
   P("**Premium rule.** Monthly premium = sum over quote members of plan_rate(plan, rating area, tobacco status, age band, effective date). The sample rate book uses a base rate per plan, an age curve from 0.64 (age 0-20) to 3.00 (65+), a 1.10 area factor for New York City and a 1.25 tobacco factor; all numbers are fictional. The quote tables have **no health-status column at all**: under the Affordable Care Act an individual or small-group premium may vary only by age, tobacco use, rating area and family size [15]. This matters for Section 5: models may guide products and prevention, but they never price one person."),
@@ -298,7 +298,7 @@ function mlSection() {
   if (!R) { out.push(Todo(PENDING)); }
   else {
     const r = R.risk, cv = r.cross_validation, ts = r.test_set;
-    out.push(P(`**Training.** ${r.rows_with_label.toLocaleString("en-US")} adults have a label; ${pct(r.prevalence)} of them have diabetes. We held out 25% as a test set (stratified by label) and compared three algorithms with 5-fold cross-validation on the remaining 75%. Class weights balance the minority class; missing values are imputed with the median of the training data inside each fold so no information leaks from the test data.`));
+    out.push(P(`**Training.** ${r.rows_with_label.toLocaleString("en-US")} adults have a label; ${pct(r.prevalence)} of them have diabetes. We held out 25% as a test set (stratified by label) and compared three algorithms with 5-fold cross-validation on the remaining 75%. Class weights balance the minority class; missing values are imputed with the median of the training data inside each fold (gradient boosting handles missing values itself), so no information leaks from the test data.`));
     out.push(Tbl(["Algorithm", "Why we tried it", "CV AUC (mean ± sd)", "Test AUC", "Brier score"],
       Object.keys(cv).map((k) => [k,
         { "Logistic regression": "Interpretable baseline; odds ratios explain the score", "Random forest": "Captures interactions; robust to outliers", "Gradient boosting": "Usually the strongest on tabular data" }[k] || "",
@@ -319,7 +319,7 @@ function mlSection() {
       [1700, 2600, 800, 1200, 1000, 1200, 1580], { size: 17 }));
     out.push(Gap());
     const gaps = r.fairness_gaps;
-    out.push(P(`The largest AUC gap between groups is ${f3(Math.max(...Object.values(gaps).map((g) => g.auc_gap)))} and the largest true-positive-rate gap is ${pct(Math.max(...Object.values(gaps).map((g) => g.tpr_gap)), 0)}. Differences between men and women are small. Two gaps matter. First, **Non-Hispanic Asian adults**: the model finds only about a quarter of those with diabetes, against about two thirds of Non-Hispanic White adults. Asian Americans tend to develop type 2 diabetes at a lower body weight, and the model leans on waist size and BMI, so it under-scores them; clinical screening guidance uses a lower BMI cut-off for Asian Americans for the same reason. Second, **adults aged 20-39** are almost never flagged, because few of them have diabetes and age is the strongest feature. Both groups would be under-served by a single top-25% rule. Before approval, a reviewer must accept these gaps or ask for group-specific thresholds; until then the model stays in status VALIDATED, not APPROVED, in insight.model_registry, and the Part II trigger refuses to store scores from a model that is not approved.`));
+    out.push(P(`The largest AUC gap between groups is ${f3(Math.max(...Object.values(gaps).map((g) => g.auc_gap)))} and the largest true-positive-rate gap is ${Math.round(100*Math.max(...Object.values(gaps).map((g) => g.tpr_gap)))} percentage points (both between age groups). Differences between men and women are small. Two gaps matter. First, **Non-Hispanic Asian adults**: the model finds only about a quarter of those with diabetes, against about two thirds of Non-Hispanic White adults. Asian Americans tend to develop type 2 diabetes at a lower body weight, and the model leans on waist size and BMI, which is a likely reason it under-scores them; clinical screening guidance uses a lower BMI cut-off for Asian Americans for the same reason. Second, **adults aged 20-39** are almost never flagged, because few of them have diabetes and age is the strongest feature. Both groups would be under-served by a single top-25% rule. Before approval, a reviewer must accept these gaps or ask for group-specific thresholds; until then the model stays in status VALIDATED, not APPROVED, in insight.model_registry, and the Part II trigger refuses to store scores from a model that is not approved.`));
   }
   out.push(H2("5.2 Model B: county health-risk segments"));
   out.push(P("**Data and method (ml/county_segments.py).** CDC PLACES estimates, for every US county, the share of adults with each of about 40 health measures. We pivoted it to one row per county and used 14 measures: six behaviours (smoking, binge drinking, physical inactivity, short sleep, obesity, depression), six outcomes (diabetes, coronary heart disease, COPD, high blood pressure, high cholesterol, cancer) and two access measures (no health insurance, routine check-up). Each measure is standardized (mean 0, standard deviation 1) so that no measure dominates. We ran K-means for k = 3 to 8 and chose the smallest k whose silhouette score is within 0.01 of the best, because fewer segments are easier for product teams to act on."));
@@ -334,8 +334,8 @@ function mlSection() {
     out.push(Caption("Figure 6. Counties projected on the first two principal components, coloured by segment."));
     out.push(Img("ml/outputs/county_segment_heatmap.png", 1224, 0.55 * c.k * 170 + 272, 6.4));
     out.push(Caption("Figure 7. Segment profiles: mean prevalence in each cell, colour = distance from the national county mean."));
-    out.push(P("Measures are age-adjusted so that counties with older populations compare fairly. 187 counties (120 in Kentucky, 67 in Pennsylvania) lack some measures in the 2025 release and are left out rather than imputed. The silhouette scores are modest (about 0.2): US counties form a continuum more than sharply separated groups, so segments are a planning tool, not hard categories."));
-    out.push(P("**What it means for CareBridge.** Brooklyn, Queens and Hudson County (NJ), where most of our test members live, fall in segment S2 (higher uninsured rate, more diabetes and inactivity, fewer routine check-ups), as do the Bronx, Los Angeles and Harris County (Houston). Manhattan falls in S0. S2 is where a prevention benefit and outreach to uninsured people are most needed, and where the provider network should add primary care. The query at the end of file 10 also shows that the average quoted premium is the same in every segment (about $749 a month): our rate book does not price health risk, as the ACA requires."));
+    out.push(P("Measures are age-adjusted so that counties with older populations compare fairly. 188 counties (120 in Kentucky, 67 in Pennsylvania and one in Texas) lack some measures in the 2025 release and are left out rather than imputed. The silhouette scores are modest (about 0.2): US counties form a continuum more than sharply separated groups, so segments are a planning tool, not hard categories."));
+    out.push(P("**What it means for CareBridge.** Brooklyn, Queens and Hudson County (NJ), where most of our test members live, fall in segment S2 (higher uninsured rate, more diabetes and inactivity, fewer routine check-ups), as do the Bronx, Los Angeles and Harris County (Houston). Manhattan falls in S0. S2 is where a prevention benefit and outreach to uninsured people are most needed, and where the provider network should add primary care. The query at the end of file 10 places our test members and quotes in the segments. It also shows an average quoted premium of about $749 a month in both segments that have members, but that number carries no meaning: file 08 draws test premiums at random. What keeps health risk out of pricing is the design: the quote and rate tables have no health-status column (Section 3.3)."));
   }
   out.push(H2("5.3 From models to decisions"));
   out.push(Tbl(["Decision (brief)", "How the models are used", "Guardrail"], [
@@ -348,7 +348,7 @@ function mlSection() {
   out.push(P("**Into the database (ml/outputs/10_load_model_outputs.sql).** The models' outputs go back into the Part II schema so that applications use them through SQL: both models are registered in insight.model_registry (a new task type AREA_SEGMENT is added to its CHECK constraint); ref.us_state and ref.county are completed to every US county; new tables insight.county_segment_profile and insight.county_segment hold the segments. The file ends with a query that places CareBridge's members and quotes in the segments."));
   out.push(Img("figures/screens/H_10_model_outputs.png", 1498, 227, 6.8));
   out.push(Caption("Screenshot H. Supabase after 10_load_model_outputs.sql: US counties, CareBridge members, quotes and average quoted premium per segment."));
-  out.push(P("The result is identical on Supabase and locally. CareBridge's test members sit in segments S0 and S2 only, and the average quoted premium is the same in both (about $749.4 to $749.8 a month): rates follow the ACA factors, not the health profile of the county."));
+  out.push(P("The result is identical on Supabase and locally. CareBridge's test members sit in segments S0 and S2 only. The average quoted premium is about the same in both ($749.4 to $749.8 a month) only because file 08 draws test premiums at random, so it is not evidence about pricing."));
   return out;
 }
 const s5 = mlSection();
@@ -358,22 +358,22 @@ const s6 = [
   H1("6. Growing the data lake into a Big Data platform"),
   H2("6.1 What Part III added to the lake"),
   Tbl(["Zone", "New object", "Produced by"], [
-    ["Bronze", "nhanes_2021_2023/*.xpt (13 SAS transport files), places/places_county_2025.csv", "Downloaded unchanged from CDC, checksummed (Part II ingest rules)"],
+    ["Bronze", "nhanes_2021_2023/*.xpt (13 SAS transport files), places/places_county_2025.csv", "Downloaded unchanged from CDC (links in README.md); not included in this archive"],
     ["Silver", "nhanes_adults.csv: one typed row per adult, features + labels, documented codes", "ml/prepare_nhanes.py"],
     ["Silver", "county_profile: one row per county, 14 measures", "BigQuery block [1] and ml/county_segments.py"],
     ["Gold", "Model artefacts (risk_model.pkl), metrics, fairness report, segment files, charts", "ml/train_risk_model.py, ml/county_segments.py"],
     ["Gold -> SQL", "insight.model_registry rows, insight.county_segment(_profile)", "ml/outputs/10_load_model_outputs.sql"],
   ], [1300, 5200, 3580]),
   Gap(),
-  P("The lineage chain is unbroken: every number in the gold zone can be traced to a silver table, the script that made it and the bronze file it came from, which is what the Part II catalog (lake.data_asset) records."),
-  H2("6.2 Insights that feed exploratory data analysis"),
-  P("The lake's job is to give analysts questions worth asking. Part III produced these starting points for EDA:"),
+  P("Each gold output can be traced to the script that made it, the silver table it read and the bronze files behind that (table above). The Part III SQL files do not yet register these new objects in the Part II catalog (lake.data_asset); that is a next step."),
+  H2("6.2 How insights feed into the Enterprise Data Architecture (EDA)"),
+  P("The brief asks how insights from the data feed into the EDA, the Enterprise Data Architecture designed in Part I. They enter it through the insight schema, which Part II set aside for model outputs: file 10 registers both models in insight.model_registry and stores the county segments in tables keyed to ref.county (Section 5.3). The findings so far, and the questions they raise for CareBridge's own data:"),
   ...(R ? [
-    B(`Across ${R.county.counties.toLocaleString("en-US")} counties, the segments differ by ${(Math.max(...R.segments.map((s) => s.DIABETES)) - Math.min(...R.segments.map((s) => s.DIABETES))).toFixed(1)} percentage points in adult diabetes prevalence, together with obesity, inactivity and smoking. Next EDA step: does CareBridge's own claim cost per member follow the same ordering?`),
+    B(`Across ${R.county.counties.toLocaleString("en-US")} counties, the segments differ by ${(Math.max(...R.segments.map((s) => s.DIABETES)) - Math.min(...R.segments.map((s) => s.DIABETES))).toFixed(1)} percentage points in adult diabetes prevalence, together with obesity, inactivity and smoking. Next step: does CareBridge's own claim cost per member follow the same ordering?`),
     B(`At person level, ${fname(Object.entries(R.risk.importance_auc_drop).sort((a, b) => b[1] - a[1])[0][0])} carries most of the signal for diabetes. Next step: which features can CareBridge actually collect, and how many members would share them?`),
   ] : [Todo(PENDING)]),
   B("Quote events (Q6) give the funnel: how many quotes reach PRICED, PRESENTED, ACCEPTED and POLICY_ISSUED, by channel and month. Next step: where do customers drop out, and does the rating area or premium level explain it?"),
-  B("The BigQuery correlation query (Section 8) ranks behaviours by how strongly they move with diabetes across counties; correlation is a starting point for EDA, not proof of cause."),
+  B("The BigQuery correlation query (Section 8) ranks behaviours by how strongly they move with diabetes across counties; correlation is a starting point for analysis, not proof of cause."),
   H2("6.3 Designed for growth"),
   Tbl(["Dimension", "Today", "Design that scales"], [
     ["Volume", "121 MB test database; about 100 MB of public files", "Object storage for the lake (Supabase Storage / ADLS / Cloud Storage) grows without limit; BigQuery scans terabytes; time partitions in PostgreSQL keep hot data small; old partitions detach to the lake"],
@@ -425,7 +425,7 @@ const s7 = [
   H2("7.5 Governance view"),
   Tbl(["Concern", "Control", "Where it is enforced"], [
     ["Consent", "Only members with active ANALYTICS consent are scored or used for features", "v_patient_features_current; Part II trigger on patient_risk_score"],
-    ["Fair and lawful pricing", "Rates use only age, tobacco, rating area, family size; no health status in quote tables", "06 schema; model registry use notes"],
+    ["Fair and lawful pricing", "Rates use only age, tobacco, rating area, family size; no health status in quote tables", "06 schema (no health-status column; comment on ods.plan_rate)"],
     ["Model accountability", "Every model registered with version, algorithm, fairness report; scores only from APPROVED models", "insight.model_registry and its CHECK constraints"],
     ["Fairness", "AUC and true-positive rate per sex, age band, race / ethnicity before approval", "ml/outputs/risk_fairness.csv"],
     ["Privacy", "Public de-identified data for training; synthetic members; no PHI in BigQuery", "Lake zones and access policies"],
@@ -452,7 +452,7 @@ const s8 = [
   Caption("Screenshot I. Extract, filter and store: CREATE TABLE AS SELECT with PIVOT gives 2,956 counties in 49 states, the same set as the Python pipeline."),
   Img("figures/screens/J_bq_correlation.png", 1381, 829, 5.6),
   Caption("Screenshot J. Analyze: correlation of each county-level behaviour with diabetes prevalence."),
-  P("Across counties, physical inactivity moves most closely with diabetes (r = 0.87), followed by short sleep, smoking and obesity (0.68-0.74) and the share without health insurance (0.63). Depression shows almost no relation (0.02), and binge drinking is negatively related (-0.65) because it is most common in wealthier, healthier counties. These are area-level correlations, so they suggest where to look in EDA, not what causes diabetes in a person."),
+  P("Across counties, physical inactivity moves most closely with diabetes (r = 0.87), followed by short sleep, smoking and obesity (0.68-0.74) and the share without health insurance (0.63). Depression shows almost no relation (0.02), and binge drinking is negatively related (-0.65); a likely reason, which we did not test, is that it is more common in wealthier counties. These are area-level correlations, so they suggest where to look next, not what causes diabetes in a person."),
   Img("figures/screens/K_bq_kmeans.png", 1199, 750, 5.8),
   Caption("Screenshot K. BigQuery ML K-means (k = 4) and the profile of each segment."),
   Img("figures/screens/L1_bq_logreg_evaluate.png", 1299, 635, 5.8),
@@ -468,7 +468,7 @@ const s8 = [
     ["Strongest drivers", "Age, waist size, income-to-poverty ratio, BMI", "Age, waist size, BMI (random forest); age, income ratio, waist (logistic odds ratios)", "Agree"],
   ], [2200, 2800, 2800, 2280], { size: 17 }),
   Gap(),
-  P("The K-means boundaries differ because K-means starts from random centres and stops at a local optimum: BigQuery found a smaller, more extreme high-risk group (359 counties at 15.3% diabetes) where Python found a broader one (595 at 14.2%). Both runs find the same four kinds of county (healthier, average, high uninsured, high cardiometabolic risk), which is the finding the business uses. The logistic regression in BigQuery reaches the same accuracy as our Python logistic regression; the random forest in Python remains the better model (AUC 0.828), which is why it is the one registered in the database."),
+  P("The K-means boundaries differ because K-means starts from random centres and stops at a local optimum: BigQuery found a smaller, more extreme high-risk group (359 counties at 15.3% diabetes) where Python found a broader one (595 at 14.2%). Both runs find the same four kinds of county (healthier, average, high uninsured, high cardiometabolic risk), which is the finding the business uses. The logistic regression in BigQuery reaches about the same AUC as our Python logistic regression (0.771 against 0.765, on different random splits); the random forest in Python remains the better model (AUC 0.828), which is why it is the one registered in the database."),
   H2("8.2 Streaming design"),
   P("Two CareBridge data flows are streams rather than files: quote events (every click in the quote process) and, later, wearable readings for a wellness programme. We designed but did not build the streaming path, because the free BigQuery sandbox does not accept streaming inserts."),
   Tbl(["Stage", "Azure (target)", "Google Cloud equivalent", "Design rule"], [
@@ -506,7 +506,7 @@ const appA = [
     ["ml/outputs/", "Metrics (JSON), fairness and segment tables (CSV), charts, trained model, 10_load_model_outputs.sql"],
     ["bigquery/", "bq_analytics.sql and bq_steps.md"],
     ["frontend/index.html", "Clickable prototype of the quote-to-policy workflow (Appendix C)"],
-    ["figures/", "Architecture and benchmark figures with their scripts"],
+    ["figures/", "Architecture and benchmark figures with their scripts; screens/ holds the Supabase and BigQuery screenshots"],
   ], [3800, 6280]),
   Gap(),
   ...Code([

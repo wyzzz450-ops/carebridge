@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bar chart of 09_benchmark.sql results (local PostgreSQL 16 run, test volume from 08)."""
+"""Bar chart of 09_benchmark.sql results (Supabase run, test volume from 08)."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
