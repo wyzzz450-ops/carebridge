@@ -10,6 +10,7 @@ Report: `report/CareBridge_Part3_Report.docx`
 | `ml/` | NHANES preparation, diabetes-risk model, county segments, SQL loader; `outputs/` holds results and `10_load_model_outputs.sql` |
 | `bigquery/` | Cloud analytics with BigQuery and BigQuery ML, plus click-by-click guide |
 | `figures/` | Architecture and benchmark figures and their scripts |
+| `frontend/` | Clickable prototype of the quote-to-policy workflow: open `index.html` in a browser |
 
 Build order (PostgreSQL 16 or Supabase): 01-05, 06-09, then `ml/outputs/10_load_model_outputs.sql`.
 ## Raw public data (not included because of size, about 75 MB; free download)

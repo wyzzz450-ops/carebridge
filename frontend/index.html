@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareBridge Quote Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product: a calm, trustworthy insurance quote flow
+   IDEA a pharmacy-style insurance card / receipt that prices itself as you fill the form
+   PICTURE the live quote card: one line per member, the rating factors, the monthly premium large
+   COLOUR white ground, emerald #00a86b lead, pale pink #ffd6e0 support, black ink; night #04140d
+   TYPE Schibsted Grotesk 800 for titles and figures, Schibsted Grotesk 400/500 for text
+   LAYOUT laptop: form column left, sticky quote card right; phone: title, slim sticky total, form, card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#4b5b53,#9fb8ab);--line:light-dark(#d7e2dc,#1f3a2d);--panel:light-dark(#f4faf7,#0a2117);--em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#7fe8bd);--pink:light-dark(#ffd6e0,#4a2430);--pinkink:light-dark(#7a1f3a,#ffc2d2);--warn:#c2410c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--em);color:#fff;padding:22px max(5vw,16px) 26px}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.top p{margin:8px 0 0;max-width:64ch;color:#eafff6}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+section.p{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;background:var(--bg)}
+section.p h2{margin:0 0 4px;font-size:21px;font-weight:800;letter-spacing:-.01em}
+.hint{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.plan{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel);text-align:left;font:inherit;color:inherit}
+.plan[aria-pressed=true]{border-color:var(--em);box-shadow:inset 0 0 0 1px var(--em)}
+.plan b{display:block;font-size:18px}
+.plan small{color:var(--mute)}
+.plan ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) 90px minmax(0,1fr) 44px;gap:10px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+select,input[type=number],input[type=date]{width:100%;height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:0 10px}
+.chk{display:flex;align-items:center;gap:8px;height:44px;font-size:15px;color:var(--ink);margin:0}
+.chk input{width:20px;height:20px;accent-color:var(--em)}
+button{font:inherit}
+.btn{height:44px;border-radius:10px;padding:0 18px;border:1px solid var(--em);background:var(--em);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--emd)}
+.btn.no{background:transparent;color:var(--pinkink);border-color:var(--pinkink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.plan:focus-visible,.x:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
+.x{width:44px;height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;font-size:20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.err{color:var(--warn);font-size:14.5px;margin:8px 0 0}
+.area{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.note{background:var(--pink);color:var(--pinkink);border-radius:10px;padding:10px 12px;font-size:14.5px;margin-top:12px}
+.note b{color:inherit}
+.card{position:sticky;top:16px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.card .hd{background:var(--ink);color:var(--bg);padding:14px 18px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.card .hd b{font-size:17px}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--em);color:#fff;white-space:nowrap}
+.pill.DECLINED,.pill.EXPIRED{background:var(--pinkink);color:var(--bg)}
+.pill.DRAFT{background:var(--mute)}
+.card .bd{padding:16px 18px}
+.total{font-size:clamp(40px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.total small{font-size:17px;font-weight:500;color:var(--mute);letter-spacing:0}
+.meta{color:var(--mute);font-size:14px;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f{font-size:13.5px;color:var(--mute);margin:10px 0 0}
+.log{margin:0;padding:0;list-style:none;font-size:14px}
+.log li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.log li span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.log li span:last-child{color:var(--mute);white-space:nowrap}
+.sql{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre;max-height:240px}
+.done{background:var(--em);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.done b{font-size:22px;display:block}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.bar{display:none}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.card{position:static}.bar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-weight:700}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 80px;}.row .tb{grid-column:1}.row .x{grid-column:2;justify-self:end}.area{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.total{transition:color .3s}.flash{color:var(--em)}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>Get a CareBridge health insurance quote</h1>
+<p>Prototype of the Part III quote-to-policy workflow. Prices come from the same rate book as <code>06_quote_extension.sql</code>; every step shows the rows it would write.</p>
+</header>
+<div class="bar" id="bar"><span>Monthly premium</span><span id="barTotal">-</span></div>
+<main class="wrap">
+<div>
+<section class="p" aria-labelledby="h-plan">
+<h2 id="h-plan">Choose a plan</h2>
+<p class="hint">Use case UC1: browse plans and benefits. Both plans are fictional, from the Part II sample data.</p>
+<div class="plans" id="plans"></div>
+</section>
+<section class="p" aria-labelledby="h-mem">
+<h2 id="h-mem">Who is covered</h2>
+<p class="hint">UC3: exactly one applicant. Age and tobacco use are stored as of the quote date so the price can be reproduced later.</p>
+<div id="members"></div>
+<div class="acts"><button class="btn ghost" id="addM" type="button">Add a family member</button></div>
+<p class="err" id="memErr" hidden></p>
+</section>
+<section class="p" aria-labelledby="h-addr">
+<h2 id="h-addr">Where you live</h2>
+<p class="hint">UC4: the county decides the rating area, which decides the price list.</p>
+<div class="area">
+<div><label for="county">County</label><select id="county"></select></div>
+<div><label for="start">Coverage starts</label><input type="date" id="start"></div>
+</div>
+<div class="note" id="segNote"></div>
+</section>
+<section class="p" aria-labelledby="h-dec">
+<h2 id="h-dec">Review and decide</h2>
+<p class="hint">UC6-UC11: accept the quote, verify identity, set up payment, and the policy is issued. Or decline it.</p>
+<div id="decide"></div>
+</section>
+</div>
+<aside class="card" aria-live="polite">
+<div class="hd"><b id="qno">Quote</b><span class="pill" id="status">DRAFT</span></div>
+<div class="bd">
+<div id="issued"></div>
+<div class="total" id="total">-</div>
+<div class="meta" id="meta"></div>
+<table><thead><tr><th>Member</th><th>Age band</th><th class="n">Factors</th><th class="n">Per month</th></tr></thead><tbody id="lines"></tbody></table>
+<p class="f" id="formula"></p>
+<details open><summary>Workflow log (ods.quote_event)</summary><ul class="log" id="log"></ul></details>
+<details><summary>Rows written to the database</summary><div class="sql" id="sql"></div></details>
+</div>
+</aside>
+</main>
+<p class="foot">Sample data only: plans, rates and people are fictional. Rating follows the ACA rule used in our schema: price varies only by age, tobacco use, rating area and family size. The county health segment comes from our K-means model and is shown to staff for planning; it never changes the price.</p>
+<script>
+{
+const PLANS=[
+ {id:1,code:"GOLD-PPO",name:"Quillan Gold PPO",type:"PPO",base:520,ben:["Office visit: $25 copay","Lab tests: $0 copay, up to $5,000 a year","Telehealth visit: $10 copay"]},
+ {id:2,code:"BRONZE-HMO",name:"Quillan Bronze HMO",type:"HMO",base:340,ben:["Office visit: $50 copay","In-network doctors only"]}];
+const AGES=[[0,20,.64],[21,29,1.00],[30,39,1.14],[40,49,1.42],[50,59,2.05],[60,64,2.71],[65,120,3.00]];
+const AREAS={"NY-RA4":{name:"New York City",f:1.10},"NJ-RA1":{name:"New Jersey statewide",f:1.00}};
+const COUNTIES=[
+ {fips:"36081",name:"Queens County, NY",area:"NY-RA4",seg:2},
+ {fips:"36047",name:"Kings County (Brooklyn), NY",area:"NY-RA4",seg:2},
+ {fips:"36061",name:"New York County (Manhattan), NY",area:"NY-RA4",seg:0},
+ {fips:"34017",name:"Hudson County, NJ",area:"NJ-RA1",seg:2}];
+const SEGS={0:"S0: lower high blood pressure and short sleep; more binge drinking (county diabetes 9.1%)",2:"S2: more uninsured adults, diabetes and inactivity (county diabetes 13.0%)"};
+const TOB=1.25, ROLES=["APPLICANT","SPOUSE","CHILD","DEPENDENT"], NICE={APPLICANT:"Applicant",SPOUSE:"Spouse",CHILD:"Child",DEPENDENT:"Dependent"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>"$"+v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const hm=d=>pad(d.getHours())+":"+pad(d.getMinutes());
+const firstOfNext=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()+1,1)};
+let S,seq=15000;
+function fresh(){
+ seq++;
+ return {qid:seq,plan:1,county:"36081",start:ymd(firstOfNext()),status:"DRAFT",
+  members:[{role:"APPLICANT",age:45,tob:false},{role:"SPOUSE",age:43,tob:true},{role:"CHILD",age:12,tob:false}],
+  events:[],decided:null,idv:false,pay:false,policy:null,created:new Date()};
+}
+function band(a){return AGES.find(b=>a>=b[0]&&a<=b[1])}
+function price(){
+ const p=PLANS.find(x=>x.id===S.plan),c=COUNTIES.find(x=>x.fips===S.county),af=AREAS[c.area].f;
+ const lines=S.members.map(m=>{const b=band(m.age);if(!b)return null;const t=m.tob?TOB:1;
+  return {m,b,t,v:Math.round(p.base*b[2]*af*t*100)/100}});
+ return {p,c,af,lines,total:lines.every(Boolean)?Math.round(lines.reduce((s,l)=>s+l.v,0)*100)/100:null};
+}
+function problems(){
+ const out=[],apps=S.members.filter(m=>m.role==="APPLICANT").length;
+ if(apps!==1)out.push("A quote needs exactly one applicant (unique index uq_one_applicant).");
+ if(S.members.some(m=>!Number.isInteger(m.age)||m.age<0||m.age>120))out.push("Every age must be a whole number from 0 to 120.");
+ if(S.members.find(m=>m.role==="APPLICANT"&&m.age<18))out.push("The applicant must be 18 or older.");
+ return out;
+}
+function ev(type,actor,detail){S.events.push({seq:S.events.length+1,at:new Date(),type,actor,detail:detail||{}})}
+function locked(){return ["ACCEPTED","CONVERTED","DECLINED"].includes(S.status)}
+function reprice(){
+ if(locked())return;
+ const bad=problems().length>0;
+ if(bad){S.status="DRAFT";return}
+ const was=S.status;S.status="PRICED";
+ const t=price().total;
+ if(was!=="PRICED"||S.events.at(-1)?.detail.total!==t)ev("PRICED","SYSTEM",{total:t});
+}
+function renderPlans(){
+ $("plans").innerHTML=PLANS.map(p=>`<button type="button" class="plan" id="plan-${p.id}" aria-pressed="${S.plan===p.id}" ${locked()?"disabled":""}>
+ <b>${esc(p.name)}</b><small>${esc(p.type)} · base rate ${money(p.base)} at age 21-29</small>
+ <ul>${p.ben.map(b=>`<li>${esc(b)}</li>`).join("")}</ul></button>`).join("");
+ PLANS.forEach(p=>$("plan-"+p.id).onclick=()=>{S.plan=p.id;ev("DETAILS_ENTERED","CUSTOMER",{plan:p.code});reprice();render()});
+}
+function renderMembers(){
+ const L=locked();
+ $("members").innerHTML=S.members.map((m,i)=>`<div class="row">
+ <div><label for="r${i}">Role</label><select id="r${i}" ${L?"disabled":""}>${ROLES.map(r=>`<option value="${r}" ${r===m.role?"selected":""}>${NICE[r]}</option>`).join("")}</select></div>
+ <div><label for="a${i}">Age</label><input type="number" id="a${i}" min="0" max="120" step="1" value="${Number.isFinite(m.age)?m.age:""}" ${L?"disabled":""}></div>
+ <label class="chk tb" for="t${i}"><input type="checkbox" id="t${i}" ${m.tob?"checked":""} ${L?"disabled":""}>Uses tobacco</label>
+ <button type="button" class="x" id="d${i}" aria-label="Remove member ${i+1}" ${L||S.members.length<2?"disabled":""}>×</button></div>`).join("");
+ S.members.forEach((m,i)=>{
+  $("r"+i).onchange=e=>{m.role=e.target.value;reprice();render()};
+  $("a"+i).onchange=e=>{m.age=e.target.value===""?NaN:Number(e.target.value);reprice();render()};
+  $("t"+i).onchange=e=>{m.tob=e.target.checked;reprice();render()};
+  $("d"+i).onclick=()=>{S.members.splice(i,1);reprice();render()};
+ });
+ $("addM").disabled=L||S.members.length>=8;
+ const pr=problems();$("memErr").hidden=!pr.length;$("memErr").textContent=pr.join(" ");
+}
+function renderArea(){
+ const L=locked();
+ $("county").innerHTML=COUNTIES.map(c=>`<option value="${c.fips}" ${c.fips===S.county?"selected":""}>${esc(c.name)}</option>`).join("");
+ $("county").disabled=L;$("start").value=S.start;$("start").disabled=L;
+ const c=COUNTIES.find(x=>x.fips===S.county),a=AREAS[c.area];
+ $("segNote").innerHTML=`Rating area <b>${esc(c.area)}</b> (${esc(a.name)}), area factor ${a.f.toFixed(2)}.<br>Staff view, county health segment: ${esc(SEGS[c.seg])}. Not used in the price.`;
+}
+function renderDecide(){
+ const st=S.status,box=$("decide");
+ if(st==="DRAFT"){box.innerHTML=`<p class="hint">Fix the household details above to see a price.</p>`;return}
+ if(st==="PRICED"){box.innerHTML=`<div class="acts"><button class="btn" id="present" type="button">Show me this quote</button></div>`;
+  $("present").onclick=()=>{S.status="PRESENTED";ev("PRESENTED","SYSTEM",{expires_days:30});render()};return}
+ if(st==="PRESENTED"){box.innerHTML=`<p class="hint">Valid for 30 days. If you do nothing, the nightly job (query Q8) marks it EXPIRED.</p>
+  <div class="acts"><button class="btn" id="acc" type="button">Accept quote</button><button class="btn no" id="dec" type="button">Decline</button><button class="btn ghost" id="exp" type="button">Simulate 30 days passing</button></div>`;
+  $("acc").onclick=()=>{S.status="ACCEPTED";S.decided=new Date();ev("ACCEPTED","CUSTOMER");render()};
+  $("dec").onclick=()=>{S.status="DECLINED";S.decided=new Date();ev("DECLINED","CUSTOMER");render()};
+  $("exp").onclick=()=>{S.status="EXPIRED";ev("EXPIRED","SYSTEM",{job:"nightly expiry"});render()};return}
+ if(st==="ACCEPTED"){box.innerHTML=`<label class="chk" for="idv"><input type="checkbox" id="idv" ${S.idv?"checked":""} ${S.idv?"disabled":""}>Identity verified by the identity service (UC9)</label>
+  <label class="chk" for="pay"><input type="checkbox" id="pay" ${S.pay?"checked":""} ${S.pay?"disabled":""}>First premium payment set up (UC10)</label>
+  <div class="acts"><button class="btn" id="issue" type="button" ${S.idv&&S.pay?"":"disabled"}>Issue policy</button></div>`;
+  $("idv").onchange=e=>{if(e.target.checked){S.idv=true;ev("IDENTITY_VERIFIED","SYSTEM");render()}};
+  $("pay").onchange=e=>{if(e.target.checked){S.pay=true;ev("PAYMENT_SET_UP","SYSTEM");render()}};
+  $("issue").onclick=()=>{S.policy={id:11000+S.qid-15000,num:"QHP-"+String(200+S.qid-15000).padStart(6,"0")};S.status="CONVERTED";ev("POLICY_ISSUED","SYSTEM",{policy:S.policy.num});render()};return}
+ box.innerHTML=`<p class="hint">${st==="CONVERTED"?"Done: the quote became a policy (UC11).":st==="DECLINED"?"Quote declined (UC7). No policy is created.":"Quote expired (UC7). The customer can start again."}</p>
+  <div class="acts"><button class="btn" id="again" type="button">Start a new quote</button></div>`;
+ $("again").onclick=()=>{S=fresh();ev("STARTED","CUSTOMER",{channel:"WEB"});reprice();render()};
+}
+function renderCard(){
+ const r=price(),st=S.status;
+ $("qno").textContent="Quote Q-"+String(S.qid).padStart(6,"0");
+ $("status").textContent=st;$("status").className="pill "+st;
+ const t=r.total!=null&&st!=="DRAFT"?money(r.total):"-";
+ $("total").innerHTML=t==="-"?"-":`${t} <small>per month</small>`;$("barTotal").textContent=t;
+ const exp=new Date(S.created.getTime()+30*864e5);
+ $("meta").textContent=`${r.p.name} · ${r.c.area} · ${S.members.length} ${S.members.length===1?"person":"people"} · starts ${S.start} · valid until ${ymd(exp)}`;
+ $("lines").innerHTML=r.lines.map((l,i)=>{const m=S.members[i];if(!l)return `<tr><td>${NICE[m.role]}</td><td colspan="3">age needed</td></tr>`;
+  return `<tr><td>${NICE[m.role]}, ${m.age}${m.tob?", tobacco":""}</td><td>${l.b[0]}-${l.b[1]===120?"+":l.b[1]}</td><td class="n">×${l.b[2].toFixed(2)}${m.tob?" ×1.25":""}</td><td class="n">${money(l.v)}</td></tr>`}).join("");
+ $("formula").textContent=`Each member: base ${money(r.p.base)} × age factor × area ${r.af.toFixed(2)} × tobacco (1.25 or 1.00), rounded to cents, then summed. Rate filing RR-2026-01.`;
+ $("issued").innerHTML=S.policy?`<div class="done"><b>Policy ${esc(S.policy.num)} issued</b>Coverage starts ${esc(S.start)}. Quote status is CONVERTED and points to policy_id ${S.policy.id}.</div>`:"";
+ $("log").innerHTML=S.events.map(e=>`<li><span>${e.seq}</span><span>${e.type} <small style="color:var(--mute)">· ${e.actor.toLowerCase()}</small></span><span>${hm(e.at)}</span></li>`).join("");
+ $("sql").textContent=sqlText(r);
+}
+function sqlText(r){
+ const q=S.qid,lines=[];
+ lines.push(`INSERT INTO ods.quote (quote_id, quote_number, plan_id, rating_area_code,\n  requested_effective_date, status, monthly_premium, channel)\nVALUES (${q}, 'Q-${String(q).padStart(6,"0")}', ${r.p.id}, '${r.c.area}', '${S.start}',\n  '${S.status}', ${r.total!=null&&S.status!=="DRAFT"?r.total.toFixed(2):"NULL"}, 'WEB');`);
+ S.members.forEach((m,i)=>lines.push(`INSERT INTO ods.quote_member (quote_id, member_role, age_at_quote, tobacco_user)\nVALUES (${q}, '${m.role}', ${Number.isFinite(m.age)?m.age:"NULL"}, ${m.tob});`));
+ S.events.forEach(e=>lines.push(`INSERT INTO ods.quote_event (quote_id, event_seq, event_type, actor)\nVALUES (${q}, ${e.seq}, '${e.type}', '${e.actor}');`));
+ if(S.policy)lines.push(`INSERT INTO ods.insurance_policy (policy_id, plan_id, policy_number, effective_date, status)\nVALUES (${S.policy.id}, ${r.p.id}, '${S.policy.num}', '${S.start}', 'ACTIVE');\nUPDATE ods.quote SET status = 'CONVERTED', policy_id = ${S.policy.id} WHERE quote_id = ${q};`);
+ return lines.join("\n\n");
+}
+function render(){renderPlans();renderMembers();renderArea();renderDecide();renderCard();
+ const t=$("total");t.classList.add("flash");setTimeout(()=>t.classList.remove("flash"),300)}
+$("addM").onclick=()=>{S.members.push({role:"CHILD",age:8,tob:false});reprice();render()};
+$("county").onchange=e=>{S.county=e.target.value;ev("ADDRESS_VERIFIED","SYSTEM",{county:S.county});reprice();render()};
+$("start").onchange=e=>{if(e.target.value){S.start=e.target.value;render()}};
+S=fresh();S.created=new Date(Date.now()-6*60000);
+ev("STARTED","CUSTOMER",{channel:"WEB"});ev("DETAILS_ENTERED","CUSTOMER");ev("ADDRESS_VERIFIED","SYSTEM",{county:S.county});
+S.events.forEach((e,i)=>e.at=new Date(Date.now()-(6-2*i)*60000));
+reprice();render();
+}
+</script>
+</body>
+</html>

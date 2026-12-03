@@ -124,7 +124,7 @@ const cover = [
   ...["1. What Part III asks and how it builds on Part II", "2. Physical database design (Figure 1)", "3. Quote-to-policy workflow (Figures 2 and 3)",
       "4. Big Data use cases, refined and evaluated", "5. Machine learning for business decisions (Figures 4-7)", "6. Growing the data lake into a Big Data platform",
       "7. Reference architecture, elaborated (Figure 8)", "8. Cloud Big Data analytics and streaming", "9. Assumptions, limits and next steps",
-      "Appendix A. Archive contents and how to run", "Appendix B. Part II cloud deployment that Part III runs on", "References"].map((t) => new Paragraph({ children: [new TextRun({ text: t, size: 21 })], spacing: { after: 40 } })),
+      "Appendix A. Archive contents and how to run", "Appendix B. Part II cloud deployment that Part III runs on", "Appendix C. Front-end prototype of the quote workflow", "References"].map((t) => new Paragraph({ children: [new TextRun({ text: t, size: 21 })], spacing: { after: 40 } })),
   Break(),
 ];
 
@@ -505,6 +505,7 @@ const appA = [
     ["ml/make_load_sql.py, export_for_report.py, run_all.sh", "Write SQL file 10 and the numbers for this report; run everything"],
     ["ml/outputs/", "Metrics (JSON), fairness and segment tables (CSV), charts, trained model, 10_load_model_outputs.sql"],
     ["bigquery/", "bq_analytics.sql and bq_steps.md"],
+    ["frontend/index.html", "Clickable prototype of the quote-to-policy workflow (Appendix C)"],
     ["figures/", "Architecture and benchmark figures with their scripts"],
   ], [3800, 6280]),
   Gap(),
@@ -529,6 +530,16 @@ const appB = [
   Caption("Figure B4. Bronze zone with the public source folders (CDC NHANES, CDC PLACES, EPA AirData)."),
   Img("figures/p2_screens/image8.png", 1041, 369, 5.6),
   Caption("Figure B5. Lake catalog query: registered assets by store, zone and source."),
+];
+
+const appC = [
+  H1("Appendix C. Front-end prototype of the quote workflow"),
+  P("The brief does not ask for a program at this stage; we built a small clickable prototype so the workflow of Section 3 can be tried, not only read. It is one self-contained HTML page (frontend/index.html) with no server: the rate book, plans and counties are copied from 06_quote_extension.sql and the Part II sample data, so the prices match the database to the cent (applicant 45, spouse 43 who smokes and child 12 on Gold PPO in Queens: $2,193.62 a month in both)."),
+  B("It walks through UC1-UC11: choose a plan, enter household members (exactly one applicant), pick a county, see the price, then accept, verify identity, set up payment and issue the policy, or decline, or let the quote expire after 30 days."),
+  B("Each step appends an event with the same event_type and actor values as ods.quote_event, and a panel shows the INSERT and UPDATE statements the step would run against ods.quote, ods.quote_member, ods.quote_event and ods.insurance_policy."),
+  B("The county's health segment from Model B is shown as a staff note and never changes the price, which is how the ACA rule from Section 3.3 looks to a user."),
+  Img("figures/screens/M_frontend_prototype.png", 1280, 1644, 5.4),
+  Caption("Figure C1. The prototype after a quote was accepted and converted to policy QHP-000201."),
 ];
 
 const refs = [
@@ -580,7 +591,7 @@ const doc = new Document({
     { properties: letterLandscape, footers: { default: footer }, children: s3fig },
     { properties: portrait, footers: { default: footer }, children: [...s3b, ...s4, ...s5, ...s6] },
     { properties: letterLandscape, footers: { default: footer }, children: s7fig },
-    { properties: portrait, footers: { default: footer }, children: [...s7, ...s8, ...s9, ...appA, ...appB, ...refs] },
+    { properties: portrait, footers: { default: footer }, children: [...s7, ...s8, ...s9, ...appA, ...appB, ...appC, ...refs] },
   ],
 });
 
