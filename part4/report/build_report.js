@@ -138,7 +138,7 @@ const s1 = [
   Gap(),
   Note("**About the ORM.** Our build environment could not install packages (no network access), so SQLAlchemy and psycopg2 were not available. We therefore wrote a small ORM (cborm, 340 lines) on the same patterns as SQLAlchemy's ORM, and a driver layer (cbdb) that uses psycopg2 when it is installed and otherwise calls libpq, PostgreSQL's own C client library, directly. The application code would read the same with SQLAlchemy; Section 6.3 explains each ORM optimization and how we measured it."),
   H2("1.1 How to see it run"),
-  B("**Build the database:** `./setup_db.sh \"<connection string>\"` runs Part II files 01-05, Part III files 06-08 and Part IV files 10-11 (about 25 seconds; works on Supabase or any PostgreSQL 16)."),
+  B("**Build the database:** `./setup_db.sh \"<connection string>\"` runs Part II files 01-05, Part III files 06-08 and Part IV files 10-11 (about 25 seconds). We ran Part IV on a local PostgreSQL 16 server; files 01-09 already ran on Supabase in Parts II-III, and 10-11 use only standard PostgreSQL features."),
   B("**Run the pipeline once:** `tools/reset_demo.sh` lands the first delivery (11 NHANES files, CDC PLACES, 1,200 visit notes) and runs `python -m pipeline run`."),
   B("**Start the application and the watcher:** `python -m app.server` (http://localhost:8000) and `python -m pipeline watch`."),
   B("**Replay the whole demo:** `python tools/demo_scenario.py` drives the user interface with a headless browser and recreates every screenshot in this report."),
