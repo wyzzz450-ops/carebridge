@@ -1,5 +1,8 @@
-# raw public data (download links in README)
-*.xpt
-ml/bronze_*/
 __pycache__/
 *.pyc
+part4/data_lake/landing/
+part4/data_lake/bronze/
+part4/data_lake/silver/
+part4/data_lake/gold/
+part4/data_lake/_truth/
+part4/report/*.pdf

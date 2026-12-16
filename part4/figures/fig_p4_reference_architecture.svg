@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="845" viewBox="0 0 1700 845" font-family="Helvetica,Arial,sans-serif">
+<rect width="1700" height="845" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#34495E" stroke-width="1.4"/></marker></defs>
+<text x="850" y="30" font-size="16" font-weight="bold" text-anchor="middle" fill="#14213D">CareBridge reference architecture, final (Part IV): target on Azure, implemented on PostgreSQL + Python</text>
+<rect x="250" y="46" width="270" height="24" rx="4" fill="#E8E8E8" stroke="#E8E8E8" stroke-width="1.2"/>
+<text x="385.0" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">DATA</text>
+<rect x="530" y="46" width="270" height="24" rx="4" fill="#DCE6F2" stroke="#DCE6F2" stroke-width="1.2"/>
+<text x="665.0" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">INFORMATION</text>
+<rect x="810" y="46" width="500" height="24" rx="4" fill="#E6DDF3" stroke="#E6DDF3" stroke-width="1.2"/>
+<text x="1060.0" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">KNOWLEDGE</text>
+<rect x="1320" y="46" width="360" height="24" rx="4" fill="#F6EBD6" stroke="#F6EBD6" stroke-width="1.2"/>
+<text x="1500.0" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">WISDOM (decisions)</text>
+<text x="130" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">DIKW view</text>
+<rect x="20" y="82" width="210" height="560" rx="10" fill="#F4F4F4" stroke="#9aa5b1" stroke-width="1"/>
+<text x="125.0" y="104" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Sources</text>
+<text x="125.0" y="121" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">business view</text>
+<rect x="250" y="82" width="270" height="560" rx="10" fill="#EFEAF8" stroke="#9aa5b1" stroke-width="1"/>
+<text x="385.0" y="104" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Ingest + lake</text>
+<text x="385.0" y="121" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">ADLS Gen2 | built: data_lake/ folders</text>
+<rect x="530" y="82" width="270" height="560" rx="10" fill="#F4F4F4" stroke="#9aa5b1" stroke-width="1"/>
+<text x="665.0" y="104" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Process + learn</text>
+<text x="665.0" y="121" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">Azure ML | built: pipeline/ (sklearn)</text>
+<rect x="810" y="82" width="500" height="560" rx="10" fill="#EAF1FB" stroke="#9aa5b1" stroke-width="1"/>
+<text x="1060.0" y="104" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Serve: PostgreSQL</text>
+<text x="1060.0" y="121" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">Azure DB for PostgreSQL | built: Supabase / local 16</text>
+<rect x="1320" y="82" width="360" height="560" rx="10" fill="#FBF3E4" stroke="#9aa5b1" stroke-width="1"/>
+<text x="1500.0" y="104" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Decide and act</text>
+<text x="1500.0" y="121" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#2F3A4A">applications + people</text>
+<rect x="35" y="135" width="180" height="60" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="162.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Member app</text>
+<text x="125.0" y="175.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">quotes, bookings, consent</text>
+<rect x="35" y="210" width="180" height="60" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="237.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Providers / EHR</text>
+<text x="125.0" y="250.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">visit notes (text)</text>
+<rect x="35" y="285" width="180" height="60" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="312.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Claims system</text>
+<text x="125.0" y="325.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">claims, items, diagnoses</text>
+<rect x="35" y="360" width="180" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="388.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Public data</text>
+<text x="125.0" y="401.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">CDC NHANES 2021-23,</text>
+<text x="125.0" y="414.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">CDC PLACES 2025</text>
+<rect x="35" y="450" width="180" height="60" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="125.0" y="477.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Actuarial</text>
+<text x="125.0" y="490.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">rate revisions</text>
+<rect x="265" y="135" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="161.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">landing/</text>
+<text x="385.0" y="174.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">deliveries as they arrive;</text>
+<text x="385.0" y="187.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">watched for new files</text>
+<rect x="265" y="225" width="240" height="84" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="251.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">bronze/  (immutable)</text>
+<text x="385.0" y="264.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">copy per content hash v=sha;</text>
+<text x="385.0" y="277.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">quality PASSED / QUARANTINED</text>
+<text x="385.0" y="290.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">catalog: lake.data_asset</text>
+<rect x="265" y="330" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="356.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">silver/</text>
+<text x="385.0" y="369.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">nhanes_adults per run;</text>
+<text x="385.0" y="382.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">lineage: lake.asset_lineage</text>
+<rect x="265" y="420" width="240" height="84" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="385.0" y="446.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">gold/</text>
+<text x="385.0" y="459.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">model.pkl, metrics, fairness,</text>
+<text x="385.0" y="472.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">NLP evaluation, benchmarks;</text>
+<text x="385.0" y="485.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">artifact URI + SHA in registry</text>
+<rect x="545" y="135" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="665.0" y="161.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">NLP-RF-1</text>
+<text x="665.0" y="174.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">notes -&gt; risk factors</text>
+<text x="665.0" y="187.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">with spans + confidence</text>
+<rect x="545" y="225" width="240" height="84" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="665.0" y="251.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Retrain on change</text>
+<text x="665.0" y="264.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">T2D-LIFESTYLE (RF / GB / LR),</text>
+<text x="665.0" y="277.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">COUNTY-SEG (K-means);</text>
+<text x="665.0" y="290.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">quality gate, champion vs challenger</text>
+<rect x="545" y="330" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="665.0" y="356.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Score + drift</text>
+<text x="665.0" y="369.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">approved model only;</text>
+<text x="665.0" y="382.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">PSI per input</text>
+<rect x="545" y="420" width="240" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="665.0" y="446.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Run log + lock</text>
+<text x="665.0" y="459.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">insight.pipeline_run;</text>
+<text x="665.0" y="472.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">one run at a time</text>
+<rect x="825" y="135" width="230" height="84" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="940.0" y="161.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">ods (operational)</text>
+<text x="940.0" y="174.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">party, quote, policy, rate book,</text>
+<text x="940.0" y="187.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">rate_revision, appointment,</text>
+<text x="940.0" y="200.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">claim, consent, risk factors</text>
+<rect x="825" y="235" width="230" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="940.0" y="261.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">insight</text>
+<text x="940.0" y="274.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">model_registry, risk scores,</text>
+<text x="940.0" y="287.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">segments, pipeline_run</text>
+<rect x="1065" y="235" width="230" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1180.0" y="261.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">lake (catalog)</text>
+<text x="1180.0" y="274.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">data_asset, document,</text>
+<text x="1180.0" y="287.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">document_entity, lineage</text>
+<rect x="1065" y="135" width="230" height="84" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1180.0" y="168.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">ref / ext</text>
+<text x="1180.0" y="181.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">codes, counties (3,144),</text>
+<text x="1180.0" y="194.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">rating areas, indicators</text>
+<rect x="825" y="320" width="470" height="84" rx="7" fill="#F7FAFE" stroke="#34495E" stroke-width="1.2"/>
+<text x="1060.0" y="353.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Physical design (Part III) + Part IV</text>
+<text x="1060.0" y="366.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">partitions, 40+ indexes (B-tree, partial, BRIN, GIN trigram), 4 materialized views,</text>
+<text x="1060.0" y="379.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">ix_claim_policy_party, ix_prf_document, ix_risk_score_latest; v_member_activity, v_latest_risk</text>
+<rect x="825" y="420" width="470" height="84" rx="7" fill="#F7FAFE" stroke="#34495E" stroke-width="1.2"/>
+<text x="1060.0" y="446.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Rules in the database</text>
+<text x="1060.0" y="459.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">EXCLUDE (no overlapping rates/addresses), partial unique (no double booking),</text>
+<text x="1060.0" y="472.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">deferred trigger (policy has an owner), score trigger (APPROVED model + consent),</text>
+<text x="1060.0" y="485.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">CHECKs (approval needs approver + fairness report)</text>
+<rect x="825" y="520" width="470" height="70" rx="7" fill="#F7FAFE" stroke="#34495E" stroke-width="1.2"/>
+<text x="1060.0" y="546.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Application access</text>
+<text x="1060.0" y="559.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">Flask API -&gt; use cases -&gt; cborm ORM (identity map, unit of work, selectin)</text>
+<text x="1060.0" y="572.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">-&gt; cbdb (libpq / psycopg2, bind parameters only)</text>
+<rect x="1335" y="135" width="330" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="161.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Sell and issue policies</text>
+<text x="1500.0" y="174.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">quote priced from the rate in force;</text>
+<text x="1500.0" y="187.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">policy in one transaction</text>
+<rect x="1335" y="220" width="330" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="246.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">File rates with evidence</text>
+<text x="1500.0" y="259.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">claim trend + member segment mix;</text>
+<text x="1500.0" y="272.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">dated revisions, old quotes keep prices</text>
+<rect x="1335" y="305" width="330" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="331.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Book care</text>
+<text x="1500.0" y="344.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">doctor directory, live slots,</text>
+<text x="1500.0" y="357.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">no double booking</text>
+<rect x="1335" y="390" width="330" height="84" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="416.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Prevention outreach (not pricing)</text>
+<text x="1500.0" y="429.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">HIGH band of consented members;</text>
+<text x="1500.0" y="442.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">member sees own data and score,</text>
+<text x="1500.0" y="455.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">can withdraw consent</text>
+<rect x="1335" y="490" width="330" height="70" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1500.0" y="516.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Model approval (human)</text>
+<text x="1500.0" y="529.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">named approver, note, fairness review;</text>
+<text x="1500.0" y="542.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">champion retired on approval</text>
+<line x1="215" y1="240" x2="265" y2="170" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="215" y1="397" x2="265" y2="255" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="385" y1="205" x2="385" y2="225" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="385" y1="309" x2="385" y2="330" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="385" y1="400" x2="385" y2="420" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="260" x2="545" y2="170" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="365" x2="545" y2="267" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="505" y1="455" x2="545" y2="455" stroke="#34495E" stroke-width="1.3" stroke-dasharray="6,4" marker-end="url(#a)"/>
+<line x1="785" y1="170" x2="825" y2="177" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="785" y1="267" x2="825" y2="265" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="785" y1="365" x2="825" y2="285" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="215,165 240,165 240,620 800,620 800,555 825,555" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="520" y="614" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">transactions through the web application (Flask + ORM)</text>
+<line x1="1295" y1="555" x2="1335" y2="170" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="555" x2="1335" y2="255" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="555" x2="1335" y2="340" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="555" x2="1335" y2="432" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1295" y1="555" x2="1335" y2="525" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="20" y="655" width="1660" height="175" rx="10" fill="#FFF8E6" stroke="#C9A227" stroke-width="1.2"/>
+<text x="850" y="678" font-size="14" font-weight="bold" text-anchor="middle" fill="#14213D">Governance (applies to every layer)</text>
+<rect x="30.0" y="692" width="263.3333333333333" height="125" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="161.66666666666666" y="714" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">Data quality</text>
+<text x="161.66666666666666" y="740" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">hash + format checks at ingest,</text>
+<text x="161.66666666666666" y="757" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">quarantine, quality gate before a</text>
+<text x="161.66666666666666" y="774" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">model is VALIDATED; NLP accuracy</text>
+<text x="161.66666666666666" y="791" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">measured (synthetic + challenge set)</text>
+<rect x="303.3333333333333" y="692" width="263.3333333333333" height="125" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="435.0" y="714" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">Loss / leakage prevention</text>
+<text x="435.0" y="740" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">bronze is append-only (versions kept);</text>
+<text x="435.0" y="757" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">PHI only in ods/lake, never in public</text>
+<text x="435.0" y="774" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">training data; bind parameters only;</text>
+<text x="435.0" y="791" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">least-privilege roles (Supabase RLS)</text>
+<rect x="576.6666666666666" y="692" width="263.3333333333333" height="125" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="708.3333333333333" y="714" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">Lifecycle</text>
+<text x="708.3333333333333" y="740" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">landing -&gt; bronze -&gt; silver -&gt; gold;</text>
+<text x="708.3333333333333" y="757" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">old partitions detached; models</text>
+<text x="708.3333333333333" y="774" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">DRAFT -&gt; VALIDATED -&gt; APPROVED</text>
+<text x="708.3333333333333" y="791" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">-&gt; RETIRED, history kept</text>
+<rect x="850.0" y="692" width="263.3333333333333" height="125" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="981.6666666666666" y="714" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">Bias and fairness</text>
+<text x="981.6666666666666" y="740" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">AUC and TPR by sex, age band,</text>
+<text x="981.6666666666666" y="757" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">race/ethnicity on every version;</text>
+<text x="981.6666666666666" y="774" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">race never a feature; imputation</text>
+<text x="981.6666666666666" y="791" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">bias rule (needs body size)</text>
+<rect x="1123.3333333333333" y="692" width="263.3333333333333" height="125" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1255.0" y="714" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">Accountability + transparency</text>
+<text x="1255.0" y="740" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">named approver + note in the registry;</text>
+<text x="1255.0" y="757" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">run log with every step; member sees</text>
+<text x="1255.0" y="774" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">inputs used and the source words</text>
+<text x="1255.0" y="791" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">of each extracted value</text>
+<rect x="1396.6666666666665" y="692" width="263.3333333333333" height="125" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1528.3333333333333" y="714" font-size="12" font-weight="bold" text-anchor="middle" fill="#14213D">Limits on decision power</text>
+<text x="1528.3333333333333" y="740" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">scores only offer prevention support;</text>
+<text x="1528.3333333333333" y="757" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">never pricing, underwriting or claims;</text>
+<text x="1528.3333333333333" y="774" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">rates use age, tobacco, area only;</text>
+<text x="1528.3333333333333" y="791" font-size="10.6" font-weight="normal" text-anchor="middle" fill="#14213D">consent withdrawal deletes scores</text>
+</svg>

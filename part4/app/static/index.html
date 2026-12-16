@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareBridge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product: a calm, trustworthy insurance quote flow
+   IDEA a pharmacy-style insurance card / receipt that prices itself as you fill the form
+   PICTURE the live quote card: one line per member, the rating factors, the monthly premium large
+   COLOUR white ground, emerald #00a86b lead, pale pink #ffd6e0 support, black ink; night #04140d
+   TYPE Schibsted Grotesk 800 for titles and figures, Schibsted Grotesk 400/500 for text
+   LAYOUT laptop: form column left, sticky quote card right; phone: title, slim sticky total, form, card */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#4b5b53,#9fb8ab);--line:light-dark(#d7e2dc,#1f3a2d);--panel:light-dark(#f4faf7,#0a2117);--em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#7fe8bd);--pink:light-dark(#ffd6e0,#4a2430);--pinkink:light-dark(#7a1f3a,#ffc2d2);--warn:#c2410c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--em);color:#fff;padding:22px max(5vw,16px) 26px}
+.top h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.top p{margin:8px 0 0;max-width:64ch;color:#eafff6}
+.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+section.p{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;background:var(--bg)}
+section.p h2{margin:0 0 4px;font-size:21px;font-weight:800;letter-spacing:-.01em}
+.hint{margin:0 0 14px;color:var(--mute);font-size:14.5px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.plan{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel);text-align:left;font:inherit;color:inherit}
+.plan[aria-pressed=true]{border-color:var(--em);box-shadow:inset 0 0 0 1px var(--em)}
+.plan b{display:block;font-size:18px}
+.plan small{color:var(--mute)}
+.plan ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) 90px minmax(0,1fr) 44px;gap:10px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+select,input[type=number],input[type=date]{width:100%;height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:0 10px}
+.chk{display:flex;align-items:center;gap:8px;height:44px;font-size:15px;color:var(--ink);margin:0}
+.chk input{width:20px;height:20px;accent-color:var(--em)}
+button{font:inherit}
+.btn{height:44px;border-radius:10px;padding:0 18px;border:1px solid var(--em);background:var(--em);color:#fff;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--emd)}
+.btn.no{background:transparent;color:var(--pinkink);border-color:var(--pinkink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.plan:focus-visible,.x:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
+.x{width:44px;height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;font-size:20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.err{color:var(--warn);font-size:14.5px;margin:8px 0 0}
+.area{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.note{background:var(--pink);color:var(--pinkink);border-radius:10px;padding:10px 12px;font-size:14.5px;margin-top:12px}
+.note b{color:inherit}
+.card{position:sticky;top:16px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+.card .hd{background:var(--ink);color:var(--bg);padding:14px 18px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.card .hd b{font-size:17px}
+.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--em);color:#fff;white-space:nowrap}
+.pill.DECLINED,.pill.EXPIRED{background:var(--pinkink);color:var(--bg)}
+.pill.DRAFT{background:var(--mute)}
+.card .bd{padding:16px 18px}
+.total{font-size:clamp(40px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.total small{font-size:17px;font-weight:500;color:var(--mute);letter-spacing:0}
+.meta{color:var(--mute);font-size:14px;margin:6px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line)}
+td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.f{font-size:13.5px;color:var(--mute);margin:10px 0 0}
+.log{margin:0;padding:0;list-style:none;font-size:14px}
+.log li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.log li span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.log li span:last-child{color:var(--mute);white-space:nowrap}
+.sql{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre;max-height:240px}
+.done{background:var(--em);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.done b{font-size:22px;display:block}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:700;min-height:32px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.tabs a{color:#fff;text-decoration:none;font-weight:700;padding:9px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.55);min-height:44px;display:inline-flex;align-items:center}
+.tabs a[aria-current=page]{background:#fff;color:#00704a;border-color:#fff}
+.tabs a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-bottom:6px}
+.doc{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.doc b{font-size:17px}
+.doc small{color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--em);background:var(--panel);color:var(--emd);font-weight:700;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--em);color:#fff}
+.chip:focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
+.band{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
+h2.big{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h3{margin:0 0 10px;font-size:18px}
+.kh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-weight:600}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin:14px 0}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.kpi span{color:var(--mute);font-size:14px}
+.chartp{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-bottom:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.brow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:5px 0;font-size:14px}
+.brow .n{text-align:right;font-variant-numeric:tabular-nums}
+.sbar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--panel)}
+.sbar span{height:100%}
+.segs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:16px 0}
+.sg{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.sg.mine{border:2px solid var(--em)}
+.sg h3{margin:0 0 2px}
+.sg .lab{color:var(--mute);font-size:14px;margin:0 0 10px;min-height:2.6em}
+.mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.mrow .tr{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.mrow .tr span{display:block;height:100%;background:var(--em)}
+.mrow .v{text-align:right;font-variant-numeric:tabular-nums}
+.who{margin-top:10px;font-size:14px}
+.tag{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pink);color:var(--pinkink);white-space:nowrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.two .p{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.bl:empty{display:none}
+.bl{border-top:1px solid var(--line)}
+.bl h4{margin:0 0 6px;font-size:15px}
+.bl li{font-size:14px;padding:4px 0;list-style:none}
+.bl ul{margin:0;padding:0}
+.acct{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:14px 0 16px}
+.acct .p,.prof{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.prof dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 10px;margin:0;font-size:15px}
+.prof dt{color:var(--mute)}
+.prof dd{margin:0}
+.tl{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
+.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.tl time{color:var(--mute);font-variant-numeric:tabular-nums}
+.tl .new{font-weight:600}
+.tl .k{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:var(--panel);color:var(--emd);border:1px solid var(--line)}
+.st{font-size:12.5px;font-weight:700;white-space:nowrap}
+@media(max-width:800px){.acct{grid-template-columns:minmax(0,1fr)}}
+.bar{display:none}
+.foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.card{position:static}.bar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-weight:700}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 80px;}.row .tb{grid-column:1}.row .x{grid-column:2;justify-self:end}.area{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.total{transition:color .3s}.flash{color:var(--em)}}
+/* Part IV additions */
+.top .sub{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:14px;color:#eafff6}
+.top .sub b{color:#fff}
+.view[hidden]{display:none}
+.statusbar{background:var(--ink);color:var(--bg);padding:6px max(5vw,16px);font:13px/1.4 ui-monospace,Consolas,monospace}
+.statusbar b{color:var(--em)}
+.kpi span.pill{color:#fff;font-size:12.5px}
+.ok{background:var(--panel);border:1px solid var(--em);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14.5px}
+.pill.VALIDATED{background:#2563eb}.pill.APPROVED,.pill.SUCCEEDED,.pill.ACTIVE,.pill.CONVERTED,.pill.COMPLETED{background:var(--em)}
+.pill.RETIRED,.pill.NO_CHANGE,.pill.CANCELLED{background:var(--mute)}.pill.FAILED,.pill.QUARANTINED{background:var(--warn)}
+.pill.RUNNING,.pill.BOOKED,.pill.PRESENTED{background:#b45309}
+.pill.HIGH{background:var(--warn)}.pill.MODERATE{background:#b45309}.pill.LOW{background:var(--em)}
+.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.mini{font-size:13px;color:var(--mute)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.box{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;background:var(--bg)}
+.box h3{margin:0 0 8px}
+textarea{width:100%;min-height:90px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:8px 10px}
+input[type=text],input[type=number]{width:100%;height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:0 10px}
+.mrow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px 90px 110px 44px;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
+.mrow2:first-child{border-top:0}
+@media(max-width:800px){.mrow2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.steps{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
+.steps li{margin:2px 0}
+.code{font:12.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:260px;overflow:auto}
+.hbar{display:grid;grid-template-columns:5.2em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:13.5px;margin:3px 0}
+.hbar .t{height:16px;background:var(--panel);border-radius:4px;overflow:hidden;display:flex}
+.hbar .t span{height:100%}
+.hbar .n{text-align:right;font-variant-numeric:tabular-nums}
+mark{background:var(--pink);color:var(--pinkink);border-radius:3px;padding:0 2px}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>CareBridge</h1>
+<p>Health insurance and care booking, running live on the CareBridge database. Every screen reads and writes PostgreSQL through our ORM; staff screens run the data pipeline and approve models.</p>
+<div class="sub" id="who"></div>
+<nav class="tabs" aria-label="Modules">
+<a href="#quote" data-v="quote">Get a quote</a><a href="#doctors" data-v="doctors">Find a doctor</a><a href="#account" data-v="account">My account</a><a href="#claims" data-v="claims">Claims</a><a href="#insights" data-v="insights">Insights</a><a href="#pipeline" data-v="pipeline">Pipeline &amp; models</a><a href="#rates" data-v="rates">Rates</a>
+</nav>
+</header>
+<div class="statusbar" id="sb" role="status">connecting...</div>
+
+<section class="view" id="v-quote">
+<main class="wrap">
+<div>
+<section class="p"><h2>Choose a plan</h2><p class="hint">UC-Q1. Plans and benefits from ods.insurance_plan / ods.insurance_benefit.</p><div class="plans" id="plans"></div></section>
+<section class="p"><h2>Who is covered</h2><p class="hint">UC-Q2. Exactly one applicant. New people are created as parties in the same transaction as the quote.</p>
+<div id="members"></div>
+<div class="acts"><button class="btn ghost" id="addM" type="button">Add a family member</button><button class="btn ghost" id="newApp" type="button">Quote for someone new</button></div></section>
+<section class="p"><h2>Where and when</h2><p class="hint">UC-Q3. The county decides the rating area; the start date decides which rate revision applies.</p>
+<div class="area"><div><label for="county">County</label><select id="county"></select></div><div><label for="start">Coverage starts</label><input type="date" id="start"></div></div>
+<div class="acts"><button class="btn" id="price" type="button">Get my price</button></div><p class="err" id="qErr" hidden></p></section>
+<section class="p"><h2>Review and decide</h2><div id="decide"><p class="hint">Get a price first.</p></div></section>
+</div>
+<aside class="card" aria-live="polite">
+<div class="hd"><b id="qno">Quote</b><span class="pill DRAFT" id="status">DRAFT</span></div>
+<div class="bd"><div class="total" id="total">-</div><div class="meta" id="meta"></div>
+<table><thead><tr><th>Member</th><th>Age</th><th class="n">Tobacco</th><th class="n">Per month</th></tr></thead><tbody id="lines"></tbody></table>
+<details open><summary>Workflow (ods.quote_event)</summary><ul class="log" id="log"></ul></details></div>
+</aside>
+</main>
+</section>
+
+<section class="view" id="v-doctors" hidden>
+<div class="band">
+<h2 class="big">Find a doctor and book a visit</h2><p class="hint">UC-B1-B3. Directory: ods.mv_provider_directory; open slots: ods.v_slot_status. A partial unique index makes double booking impossible, even if two people click at once.</p>
+<div class="filters"><div><label for="spec">Specialty</label><select id="spec"></select></div><div><label for="dcounty">County</label><select id="dcounty"></select></div>
+<div><label for="dday">Day</label><input type="date" id="dday"></div><div><label for="reason">Reason</label><input type="text" id="reason" placeholder="Check-up"></div>
+<div><button class="btn" id="find" type="button">Search doctors</button></div></div>
+<div id="booked"></div><div id="docs"></div>
+</div>
+</section>
+
+<section class="view" id="v-account" hidden><div class="band"><h2 class="big">My account</h2><p class="hint">UC-M1-M3. One page, 12 SQL statements: the ORM loads related rows in batches (selectin), not one query per row.</p><div id="acct"></div></div></section>
+
+<section class="view" id="v-claims" hidden><div class="band"><h2 class="big">Claims dashboard</h2><p class="hint">Approved claim cost per month and plan, from the materialized view ods.mv_claim_month (one query).</p>
+<div class="kpis" id="claimKpis"></div><div class="chartp" id="claimsChart"></div></div></section>
+
+<section class="view" id="v-insights" hidden><div class="band"><h2 class="big">Insights</h2>
+<p class="hint">County health segments from the approved COUNTY-SEG model (CDC PLACES), and member diabetes-risk bands from the approved T2D-LIFESTYLE model. Only approved models are shown.</p>
+<div class="segs" id="segs"></div>
+<h3>Member risk bands</h3><div class="kpis" id="bands"></div>
+<div class="box"><h3>Prevention outreach list (staff only, consented members, HIGH band)</h3><p class="hint">For offering the prevention programme only. Never for pricing, underwriting or claims.</p>
+<table><thead><tr><th>Member</th><th>Name</th><th class="n">Score</th><th>Inputs used</th></tr></thead><tbody id="outreach"></tbody></table></div>
+</div></section>
+
+<section class="view" id="v-pipeline" hidden><div class="band">
+<div class="kh"><div><h2 class="big">Data pipeline and model registry</h2><p class="hint">UC-P1-P4. Files landing in the lake are ingested, notes are read by NLP, models retrain when their data change, and a named person approves a model before it may score anyone.</p></div>
+<div><button class="btn" id="runBtn">Run pipeline now</button><p class="mini" id="pMsg"></p></div></div>
+<div class="kpis" id="pkpis"></div>
+<div class="box"><h3>Runs (insight.pipeline_run)</h3><table><thead><tr><th>Run</th><th>Trigger</th><th>Started</th><th>Status</th><th>What happened</th></tr></thead><tbody id="runs"></tbody></table></div>
+<div class="box"><h3>Models (insight.model_registry + model_version_info)</h3><div id="models"></div></div>
+<div class="grid2">
+<div class="box"><h3>Lake catalog (lake.data_asset)</h3><table><thead><tr><th>Source</th><th>Zone</th><th class="n">Files</th><th class="n">Rows</th><th>Last</th><th class="n">Quarantined</th></tr></thead><tbody id="assets"></tbody></table></div>
+<div class="box"><h3>Drop a visit note into the lake</h3><p class="hint">Like an EHR export: the note lands in landing/; the watcher or the next run ingests it. Here: a corrected note for an earlier visit, so the member is re-scored with the corrected values.</p><textarea id="upText" rows="9">CareBridge visit note - SYNTHETIC TEST DATA (addendum)
+Appointment: S-39864
+Patient ID: 200124
+Visit date: 2026-02-08
+Reason: Blood pressure review
+
+Subjective: Addendum after nurse re-measurement. Never smoker. Walks about 30 minutes 5 days a week. Sleeps about 7 hours a night.
+Objective: BMI 31.2. Waist circumference 104 cm.
+Assessment/Plan: Prediabetes (R73.03). Essential hypertension (I10).</textarea><div class="acts"><button class="btn ghost" id="upBtn">Save to landing zone</button></div><p class="mini" id="upMsg"></p></div>
+</div>
+</div></section>
+
+<section class="view" id="v-rates" hidden><div class="band"><h2 class="big">Rates</h2><p class="hint">UC-R1-R3. Rates are dated rows; a revision ends the rates in force and starts new ones, in one statement. Earlier quotes keep their prices.</p>
+<div class="filters"><div><label for="rplan">Plan</label><select id="rplan"></select></div><div><label for="rcounty">County</label><select id="rcounty"></select></div><div><label for="ron">Rates in force on</label><input type="date" id="ron"></div></div>
+<div class="grid2">
+<div class="box"><h3>Rate card</h3><table><thead><tr><th>Age</th><th>Tobacco</th><th class="n">Monthly</th><th>Valid</th><th>Revision</th></tr></thead><tbody id="rcard"></tbody></table></div>
+<div class="box"><h3>Evidence for a revision</h3><div id="evid"></div></div>
+</div>
+<div class="box"><h3>File and publish a revision</h3>
+<div class="filters"><div><label for="rpct">Change (%)</label><input type="number" id="rpct" step="0.1" value="4.5"></div><div><label for="reff">Effective date</label><input type="date" id="reff"></div></div>
+<label for="rwhy">Rationale</label><textarea id="rwhy">Approved claim cost per month rose in the second half of 2026 (see evidence); medical trend for 2027.</textarea>
+<div class="acts"><button class="btn" id="pub">Publish revision</button></div><p class="err" id="rErr" hidden></p><div id="rDone"></div>
+<h3 style="margin-top:14px">Revision history (ods.rate_revision)</h3><table><thead><tr><th>Id</th><th>Effective</th><th>Plan</th><th class="n">Change</th><th>Status</th><th>Rationale</th></tr></thead><tbody id="revs"></tbody></table></div>
+</div></section>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

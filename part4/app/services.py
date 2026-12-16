@@ -1,0 +1,432 @@
+"""Use-case layer: each function is one business transaction, written against the ORM.
+
+UC-Q  quote -> price -> accept -> issue policy           (quote_and_price, issue_policy)
+UC-R  file and publish a rate revision                    (publish_rate_revision)
+UC-B  find a doctor and book / cancel a visit             (find_doctors, book_visit, cancel_visit)
+UC-M  member account: policies, visits, claims, data      (member_account, revoke_consent)
+UC-P  pipeline oversight: runs, model approval            (pipeline_overview; pipeline.run.approve)
+"""
+from __future__ import annotations
+
+import datetime as dt
+from decimal import ROUND_HALF_UP, Decimal
+
+from carebridge.cbdb import DatabaseError
+from carebridge.cborm import Session, selectin
+from carebridge.models import (Appointment, BenefitCoverage, Claim, Consent, Party, Person, Plan, Policy,
+                               PolicyBenefit, PolicyParty, Premium, Quote, QuoteBenefit, QuoteEvent,
+                               QuoteMember, RateRevision)
+
+TOBACCO_FACTOR_NOTE = "tobacco users pay the tobacco rate from the rate book"
+COUNTIES = {"36061": "New York County (Manhattan), NY", "36047": "Kings County (Brooklyn), NY",
+            "36081": "Queens County, NY", "34017": "Hudson County, NJ"}
+
+
+class UseCaseError(Exception):
+    def __init__(self, msg, status=400):
+        super().__init__(msg)
+        self.status = status
+
+
+def money(x) -> Decimal:
+    return Decimal(str(x)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def age_on(dob: dt.date, on: dt.date) -> int:
+    return on.year - dob.year - ((on.month, on.day) < (dob.month, dob.day))
+
+
+def _date(x) -> dt.date:
+    return x if isinstance(x, dt.date) else dt.date.fromisoformat(str(x))
+
+
+# ------------------------------------------------------------------------------- catalogue
+def catalogue(s: Session) -> dict:
+    plans = s.query(Plan).order_by("plan_id").options(selectin("benefits")).all()
+    revs = s.query(RateRevision).order_by("effective_date DESC, filed_at DESC").limit(10).all()
+    return {"plans": [p.to_dict("benefits") for p in plans], "counties": COUNTIES,
+            "rate_revisions": [r.to_dict() for r in revs]}
+
+
+def rate_card(s: Session, plan_id: int, county: str, on) -> list[dict]:
+    return s.execute("""
+        SELECT r.age_from, r.age_to, r.tobacco_user, r.monthly_rate, r.effective_date, r.end_date, r.rate_revision_id
+        FROM ods.plan_rate r JOIN ref.county_rating_area c ON c.rating_area_code = r.rating_area_code
+        WHERE r.plan_id = $1 AND c.county_fips = $2 AND r.effective_date <= $3
+          AND (r.end_date IS NULL OR r.end_date > $3)
+        ORDER BY r.age_from, r.tobacco_user""", [plan_id, county, _date(on)])
+
+
+# ------------------------------------------------------------------------------- UC-Q quotes
+def _next_number(s: Session, prefix: str, table: str, col: str) -> str:
+    n = s.execute(f"SELECT count(*) + 1 AS n FROM {table} WHERE {col} LIKE $1", [prefix + "%"])[0]["n"]
+    return f"{prefix}{n:06d}"
+
+
+def _event(s: Session, q: Quote, kind: str, actor: str, detail: dict | None = None, seq: list | None = None):
+    seq[0] += 1
+    s.add(QuoteEvent(quote_id=q.quote_id, event_seq=seq[0], event_type=kind, actor=actor, detail=detail or {}))
+
+
+def quote_and_price(s: Session, req: dict) -> dict:
+    """Create the prospect (if new), the quote, its members and benefits, and price it from the rate book
+    in force on the requested start date. One transaction: either everything is stored or nothing."""
+    plan = s.get(Plan, int(req["plan_id"]))
+    if plan is None:
+        raise UseCaseError("unknown plan")
+    county = req.get("county_fips")
+    area = s.execute("SELECT rating_area_code FROM ref.county_rating_area WHERE county_fips = $1", [county])
+    if not area:
+        raise UseCaseError("we do not sell plans in that county yet")
+    area = area[0]["rating_area_code"]
+    start = _date(req["effective_date"])
+    today = dt.date.today()
+    if start <= today or start > today + dt.timedelta(days=120):
+        raise UseCaseError("coverage must start within the next 120 days")
+    members = req.get("members") or []
+    if not members or sum(1 for m in members if m.get("role") == "APPLICANT") != 1:
+        raise UseCaseError("a quote needs exactly one applicant")
+    people = []
+    for m in members:                                    # existing member or a new prospect
+        if m.get("party_id"):
+            p = s.get(Person, int(m["party_id"]))
+            if p is None:
+                raise UseCaseError(f"unknown person {m['party_id']}")
+        else:
+            if not (m.get("first_name") and m.get("last_name") and m.get("date_of_birth")):
+                raise UseCaseError("name and date of birth are required for each new person")
+            party = s.add(Party(party_type="PERSON"))
+            s.flush()
+            p = s.add(Person(party_id=party.party_id, first_name=m["first_name"].strip(),
+                             last_name=m["last_name"].strip(), date_of_birth=_date(m["date_of_birth"]),
+                             sex_at_birth=m.get("sex") or "X"))
+        people.append((p, m))
+    s.flush()
+    applicant = next(p for p, m in people if m["role"] == "APPLICANT")
+    q = s.add(Quote(quote_number=_next_number(s, "Q-W", "ods.quote", "quote_number"),
+                    prospect_party_id=applicant.party_id, plan_id=plan.plan_id, rating_area_code=area,
+                    requested_effective_date=start, status="DRAFT", channel="WEB"))
+    s.flush()
+    seq = [0]
+    _event(s, q, "STARTED", "CUSTOMER", {"county_fips": county}, seq)
+    lines, total = [], Decimal("0")
+    for p, m in people:
+        age = age_on(_date(p.date_of_birth), start)
+        tob = bool(m.get("tobacco"))
+        s.add(QuoteMember(quote_id=q.quote_id, party_id=p.party_id, member_role=m["role"], age_at_quote=age,
+                          tobacco_user=tob))
+        r = s.execute("SELECT monthly_rate, rate_revision_id FROM ods.rate_for($1, $2, $3, $4, $5)",
+                      [plan.plan_id, area, tob, age, start])
+        if not r:
+            raise UseCaseError(f"no rate on file for age {age} on {start}")
+        rate = money(r[0]["monthly_rate"])
+        total += rate
+        lines.append({"name": p.full_name, "role": m["role"], "age": age, "tobacco": tob, "monthly_rate": rate,
+                      "rate_revision_id": r[0]["rate_revision_id"]})
+    _event(s, q, "DETAILS_ENTERED", "CUSTOMER", {"members": len(people)}, seq)
+    for b in plan.benefits:
+        s.add(QuoteBenefit(quote_id=q.quote_id, plan_id=plan.plan_id, benefit_code=b.benefit_code))
+    now = dt.datetime.now().astimezone()
+    q.status, q.monthly_premium, q.priced_at, q.expires_at = "PRESENTED", money(total), now, now + dt.timedelta(days=30)
+    _event(s, q, "PRICED", "SYSTEM", {"lines": [{k: str(v) for k, v in ln.items()} for ln in lines]}, seq)
+    _event(s, q, "PRESENTED", "SYSTEM", {}, seq)
+    s.flush()
+    return {"quote": q.to_dict(), "plan": plan.plan_name, "rating_area": area, "lines": lines}
+
+
+def issue_policy(s: Session, quote_number: str) -> dict:
+    """Accept a presented quote and issue the policy: policy, parties (OWNER, PAYER, COVERED_MEMBER),
+    benefits, coverage per member and the first premium. The deferred trigger checks the policy has an
+    OWNER at COMMIT."""
+    q = s.query(Quote).filter_by(quote_number=quote_number).options(selectin("members")).first()
+    if q is None:
+        raise UseCaseError("unknown quote", 404)
+    if q.status != "PRESENTED":
+        raise UseCaseError(f"quote is {q.status}; only a PRESENTED quote can be accepted", 409)
+    if q.expires_at and q.expires_at < dt.datetime.now().astimezone():
+        q.status, q.decided_at = "EXPIRED", dt.datetime.now().astimezone()
+        raise UseCaseError("quote has expired", 409)
+    seq = [s.execute("SELECT max(event_seq) AS m FROM ods.quote_event WHERE quote_id = $1", [q.quote_id])[0]["m"]]
+    _event(s, q, "ACCEPTED", "CUSTOMER", {}, seq)
+    _event(s, q, "IDENTITY_VERIFIED", "SYSTEM", {}, seq)
+    _event(s, q, "PAYMENT_SET_UP", "CUSTOMER", {}, seq)
+    start = _date(q.requested_effective_date)
+    pol = s.add(Policy(plan_id=q.plan_id, policy_number=_next_number(s, "CB-", "ods.insurance_policy", "policy_number"),
+                       effective_date=start, status="ACTIVE"))
+    s.flush()
+    owner = q.prospect_party_id
+    rel = {"APPLICANT": "SELF", "SPOUSE": "SPOUSE", "CHILD": "CHILD", "DEPENDENT": "DEPENDENT"}
+    s.add(PolicyParty(policy_id=pol.policy_id, party_id=owner, party_role="OWNER", role_start_date=start,
+                      relation_to_owner="SELF"))
+    payer = s.add(PolicyParty(policy_id=pol.policy_id, party_id=owner, party_role="PAYER", role_start_date=start,
+                              relation_to_owner="SELF"))
+    covered = [s.add(PolicyParty(policy_id=pol.policy_id, party_id=m.party_id, party_role="COVERED_MEMBER",
+                                 role_start_date=start, relation_to_owner=rel[m.member_role])) for m in q.members]
+    s.flush()
+    benefits = s.execute("SELECT benefit_code FROM ods.quote_benefit WHERE quote_id = $1 ORDER BY benefit_code",
+                         [q.quote_id])
+    for b in benefits:
+        s.add(PolicyBenefit(policy_id=pol.policy_id, benefit_code=b["benefit_code"], plan_id=q.plan_id,
+                            start_date=start))
+    s.flush()
+    for b in benefits:
+        for c in covered:
+            s.add(BenefitCoverage(policy_id=pol.policy_id, benefit_code=b["benefit_code"],
+                                  policy_party_id=c.policy_party_id, start_date=start))
+    core = "OFFICE" if any(b["benefit_code"] == "OFFICE" for b in benefits) else benefits[0]["benefit_code"]
+    s.add(Premium(policy_id=pol.policy_id, benefit_code=core, due_date=start, amount=q.monthly_premium,
+                  payer_policy_party_id=payer.policy_party_id))
+    q.status, q.decided_at, q.policy_id = "CONVERTED", dt.datetime.now().astimezone(), pol.policy_id
+    _event(s, q, "POLICY_ISSUED", "SYSTEM", {"policy_number": pol.policy_number}, seq)
+    s.flush()
+    return {"policy": pol.to_dict(), "quote": q.to_dict(), "covered": len(covered)}
+
+
+def decline_quote(s: Session, quote_number: str) -> dict:
+    q = s.query(Quote).filter_by(quote_number=quote_number).first()
+    if q is None or q.status != "PRESENTED":
+        raise UseCaseError("only a PRESENTED quote can be declined", 409)
+    seq = [s.execute("SELECT max(event_seq) AS m FROM ods.quote_event WHERE quote_id = $1", [q.quote_id])[0]["m"]]
+    _event(s, q, "DECLINED", "CUSTOMER", {}, seq)
+    q.status, q.decided_at = "DECLINED", dt.datetime.now().astimezone()
+    return {"quote": q.to_dict()}
+
+
+def quote_detail(s: Session, quote_number: str) -> dict:
+    q = s.query(Quote).filter_by(quote_number=quote_number).options(selectin("members"), selectin("events"),
+                                                                     selectin("plan")).first()
+    if q is None:
+        raise UseCaseError("unknown quote", 404)
+    s.query(Person).where("party_id = ANY($1)", [m.party_id for m in q.members]).all()
+    return {"quote": q.to_dict(), "plan": q.plan.plan_name,
+            "members": [{**m.to_dict(), "name": s.get(Person, m.party_id).full_name} for m in q.members],
+            "events": [e.to_dict() for e in q.events]}
+
+
+# ------------------------------------------------------------------------------- UC-R rates
+def rate_evidence(s: Session, plan_id: int | None) -> dict:
+    """What a rate filing rests on: claim cost trend and the member mix by county segment."""
+    trend = s.execute("""
+        SELECT to_char(claim_month, 'YYYY-MM') AS month, sum(claims)::int AS claims,
+               round(sum(approved_amount), 2) AS approved
+        FROM ods.mv_claim_month WHERE ($1::bigint IS NULL OR plan_id = $1) AND status IN ('APPROVED','PARTLY_APPROVED','PAID')
+          AND claim_month < date_trunc('month', current_date)          -- complete months only
+        GROUP BY 1 ORDER BY 1""", [plan_id])
+    seg = s.execute("""
+        SELECT cs.segment_no, p.segment_label, count(DISTINCT pa.party_id)::int AS members
+        FROM insight.county_segment cs
+        JOIN insight.model_registry r ON r.model_id = cs.model_id AND r.status = 'APPROVED' AND r.model_task = 'AREA_SEGMENT'
+        JOIN insight.county_segment_profile p ON p.model_id = cs.model_id AND p.segment_no = cs.segment_no
+        JOIN ods.postal_address a ON a.county_fips = cs.county_fips
+        JOIN ods.party_address pa ON pa.address_id = a.address_id AND pa.end_date IS NULL
+        GROUP BY 1, 2 ORDER BY 1""")
+    h1 = [float(t["approved"]) for t in trend if t["month"] <= "2026-06"]
+    h2 = [float(t["approved"]) for t in trend if "2026-06" < t["month"] <= "2026-11"]
+    change = round((sum(h2) / len(h2)) / (sum(h1) / len(h1)) * 100 - 100, 1) if h1 and h2 else None
+    return {"claims_trend": trend, "h2_vs_h1_monthly_cost_pct": change, "member_segments": seg}
+
+
+def publish_rate_revision(s: Session, req: dict, filed_by: str) -> dict:
+    """File a revision and publish it: current rates end the day before the effective date and new rows
+    start on it. The EXCLUDE constraint on ods.plan_rate guarantees no two prices overlap in time."""
+    pct = Decimal(str(req["pct_change"]))
+    if not (Decimal("-15") <= pct <= Decimal("15")):
+        raise UseCaseError("a single revision may change rates by at most 15%")
+    eff = _date(req["effective_date"])
+    if eff <= dt.date.today():
+        raise UseCaseError("a revision must take effect in the future (rates already quoted stay valid)")
+    if len((req.get("rationale") or "").strip()) < 15:
+        raise UseCaseError("explain the revision (at least 15 characters)")
+    plan_id = int(req["plan_id"]) if req.get("plan_id") else None
+    n = s.execute("SELECT count(*) + 1 AS n FROM ods.rate_revision WHERE rate_revision_id LIKE $1", [f"RR-{eff.year}-%"])
+    rid = f"RR-{eff.year}-{n[0]['n']:02d}"
+    rev = s.add(RateRevision(rate_revision_id=rid, effective_date=eff, plan_id=plan_id, pct_change=pct,
+                             rationale=req["rationale"].strip(), evidence=rate_evidence(s, plan_id),
+                             status="FILED", filed_by=filed_by))
+    s.flush()
+    # set-based: ONE statement closes the rates in force and inserts their successors, for the whole
+    # rate book whatever its size (no row-by-row loop in Python)
+    new = s.execute("""
+        WITH closed AS (
+            UPDATE ods.plan_rate r SET end_date = $2
+            WHERE ($1::bigint IS NULL OR r.plan_id = $1) AND r.effective_date < $2
+              AND (r.end_date IS NULL OR r.end_date > $2)
+            RETURNING r.*),
+        added AS (
+            INSERT INTO ods.plan_rate (plan_id, rating_area_code, tobacco_user, age_from, age_to, effective_date,
+                                       end_date, monthly_rate, rate_revision_id)
+            SELECT plan_id, rating_area_code, tobacco_user, age_from, age_to, $2, NULL,
+                   round(monthly_rate * (1 + $3::numeric / 100), 2), $4
+            FROM closed RETURNING 1)
+        SELECT count(*)::int AS n FROM added""", [plan_id, eff, pct, rid])[0]["n"]
+    if new == 0:
+        raise UseCaseError("no rates in force on that date to revise", 409)
+    rev.status = "ACTIVE"
+    return {"revision": rev.to_dict(), "rates_replaced": new}
+
+
+# ------------------------------------------------------------------------------- UC-B doctors and visits
+def find_doctors(s: Session, specialty: str | None, county: str | None, day: str | None, insurer: int = 1) -> list[dict]:
+    day = _date(day) if day else dt.date.today() + dt.timedelta(days=1)
+    rows = s.execute("""
+        SELECT d.provider_party_id, d.first_name, d.last_name, d.specialty_code, sp.specialty_name,
+               d.facility_id, d.facility_name, d.city, d.county_fips, d.consult_fee, d.online,
+               $4 = ANY(d.in_network_insurers) AS in_network,
+               coalesce(json_agg(json_build_object('start', v.start_time, 'mode', v.visit_mode)
+                                 ORDER BY v.start_time) FILTER (WHERE v.start_time IS NOT NULL), '[]') AS slots
+        FROM ods.mv_provider_directory d
+        JOIN ref.specialty sp ON sp.specialty_code = d.specialty_code
+        LEFT JOIN ods.v_slot_status v ON v.provider_party_id = d.provider_party_id AND v.slot_status = 'OPEN'
+             AND v.start_time >= $3::date AND v.start_time < $3::date + 1
+             AND (v.facility_id = d.facility_id OR v.visit_mode = 'ONLINE')
+        WHERE ($1::text IS NULL OR d.specialty_code = $1) AND ($2::text IS NULL OR d.county_fips = $2)
+        GROUP BY d.provider_party_id, d.first_name, d.last_name, d.specialty_code, sp.specialty_name, d.facility_id,
+                 d.facility_name, d.city, d.county_fips, d.consult_fee, d.online, d.in_network_insurers
+        ORDER BY count(v.start_time) DESC, d.last_name LIMIT 25""", [specialty, county, day, insurer])
+    return rows
+
+
+def book_visit(s: Session, req: dict) -> dict:
+    pid, start = int(req["provider_party_id"]), req["slot_start"]
+    slot = s.execute("""SELECT slot_status, visit_mode FROM ods.v_slot_status
+                        WHERE provider_party_id = $1 AND start_time = $2::timestamptz""", [pid, start])
+    if not slot:
+        raise UseCaseError("no such slot", 404)
+    if slot[0]["slot_status"] != "OPEN":
+        raise UseCaseError("that slot was just taken - please pick another", 409)
+    num = _next_number(s, "W-", "ods.appointment", "appointment_number")
+    a = s.add(Appointment(appointment_number=num, provider_party_id=pid, slot_start_time=start,
+                          patient_party_id=int(req["patient_party_id"]), visit_reason=req.get("reason") or "Consultation",
+                          status="BOOKED",
+                          meeting_link=f"https://meet.carebridge.example/{num}" if slot[0]["visit_mode"] == "ONLINE" else None))
+    try:
+        s.flush()                                    # uq_slot_one_active_booking stops double booking
+    except DatabaseError as e:
+        if e.sqlstate == "23505":
+            raise UseCaseError("that slot was just taken - please pick another", 409)
+        raise
+    return {"appointment": a.to_dict()}
+
+
+def cancel_visit(s: Session, number: str, party_id: int) -> dict:
+    a = s.get(Appointment, number)
+    if a is None or a.patient_party_id != party_id:
+        raise UseCaseError("unknown appointment", 404)
+    if a.status != "BOOKED":
+        raise UseCaseError(f"appointment is {a.status}", 409)
+    a.status = "CANCELLED"
+    return {"appointment": a.to_dict()}
+
+
+# ------------------------------------------------------------------------------- UC-M member account
+def member_account(s: Session, party_id: int) -> dict:
+    me = s.get(Person, party_id)
+    if me is None:
+        raise UseCaseError("unknown member", 404)
+    roles = s.query(PolicyParty).filter_by(party_id=party_id).options(selectin("policy")).all()
+    pols = {r.policy_id: r.policy for r in roles}
+    s.query(Plan).where("plan_id = ANY($1)", [p.plan_id for p in pols.values()]).all()   # one query for all plans
+    visits = s.query(Appointment).filter_by(patient_party_id=party_id).order_by("slot_start_time DESC") \
+        .options(selectin("provider"), selectin("claims")).all()
+    quotes = s.query(Quote).filter_by(prospect_party_id=party_id).order_by("created_at DESC").options(selectin("plan")).all()
+    consent = s.query(Consent).filter_by(patient_party_id=party_id).order_by("granted_at").all()
+    factors = s.execute("""
+        SELECT f.factor_code, r.factor_name, f.observed_on, f.source, f.value_numeric, f.value_text, r.unit,
+               d.storage_uri, e.span_start, e.span_end, e.confidence
+        FROM ods.patient_risk_factor f JOIN ref.risk_factor r USING (factor_code)
+        LEFT JOIN lake.document d ON d.document_id = f.document_id
+        LEFT JOIN lake.document_entity e ON e.document_id = f.document_id AND e.code = f.factor_code
+        WHERE f.patient_party_id = $1 ORDER BY f.observed_on DESC, f.factor_code""", [party_id])
+    score = s.execute("""SELECT v.*, r.model_name FROM insight.v_latest_risk v
+                         JOIN insight.model_registry r USING (model_id)
+                         WHERE v.patient_party_id = $1""", [party_id])
+    activity = s.execute("SELECT * FROM ods.v_member_activity WHERE party_id = $1 ORDER BY at DESC LIMIT 40", [party_id])
+    return {
+        "person": {**me.to_dict(), "age": age_on(_date(me.date_of_birth), dt.date.today())},
+        "policies": [{**p.to_dict(), "plan": p.plan.plan_name,
+                      "roles": sorted(r.party_role for r in roles if r.policy_id == pid)} for pid, p in pols.items()],
+        "visits": [{**v.to_dict(), "doctor": v.provider.full_name if v.provider else None,
+                    "claims": [c.to_dict() for c in v.claims]} for v in visits],
+        "quotes": [{**q.to_dict(), "plan": q.plan.plan_name} for q in quotes],
+        "consents": [c.to_dict() for c in consent],
+        "health_data": factors, "risk": score, "activity": activity}
+
+
+def revoke_consent(s: Session, party_id: int, kind: str = "ANALYTICS") -> dict:
+    rows = s.query(Consent).filter_by(patient_party_id=party_id, consent_type=kind, revoked_at=None).all()
+    if not rows:
+        raise UseCaseError("no active consent of that type", 409)
+    for c in rows:
+        c.revoked_at = dt.datetime.now().astimezone()
+    s.flush()
+    # the member's scores are withdrawn with the consent (the trigger already blocks new ones)
+    n = s.cx.execute("DELETE FROM insight.patient_risk_score WHERE patient_party_id = $1", [party_id])
+    return {"revoked": kind, "scores_deleted": n}
+
+
+def grant_consent(s: Session, party_id: int, kind: str = "ANALYTICS") -> dict:
+    s.add(Consent(patient_party_id=party_id, consent_type=kind, granted_at=dt.datetime.now().astimezone()))
+    return {"granted": kind}
+
+
+# ------------------------------------------------------------------------------- dashboards
+def claims_dashboard(s: Session) -> dict:
+    rows = s.execute("""SELECT to_char(m.claim_month, 'YYYY-MM') AS month, p.plan_name, m.status,
+                               m.claims::int, m.billed_amount, m.approved_amount
+                        FROM ods.mv_claim_month m JOIN ods.insurance_plan p USING (plan_id)
+                        ORDER BY 1, 2, 3""")
+    return {"rows": rows}
+
+
+def insights(s: Session) -> dict:
+    segs = s.execute("""
+        SELECT p.model_id, p.segment_no, p.segment_label, p.counties, p.population_m, p.mean_profile,
+               count(DISTINCT pa.party_id)::int AS members
+        FROM insight.county_segment_profile p
+        JOIN insight.model_registry r ON r.model_id = p.model_id AND r.status = 'APPROVED'
+        LEFT JOIN insight.county_segment cs ON cs.model_id = p.model_id AND cs.segment_no = p.segment_no
+        LEFT JOIN ods.postal_address a ON a.county_fips = cs.county_fips
+        LEFT JOIN ods.party_address pa ON pa.address_id = a.address_id AND pa.end_date IS NULL
+        GROUP BY p.model_id, p.segment_no, p.segment_label, p.counties, p.population_m, p.mean_profile
+        ORDER BY p.segment_no""")
+    bands = s.execute("""SELECT v.model_id, v.risk_band, count(*)::int AS n, round(avg(v.risk_score), 3) AS avg_score
+                         FROM insight.v_latest_risk v
+                         JOIN insight.model_registry r ON r.model_id = v.model_id AND r.status = 'APPROVED'
+                         GROUP BY 1, 2 ORDER BY 1, 2""")
+    outreach = s.execute("""
+        SELECT v.patient_party_id, pe.first_name || ' ' || pe.last_name AS name, v.risk_score, v.model_id, v.scored_at,
+               v.top_factors -> 'inputs_observed' AS inputs
+        FROM insight.v_latest_risk v JOIN ods.person pe ON pe.party_id = v.patient_party_id
+        JOIN insight.model_registry r ON r.model_id = v.model_id AND r.status = 'APPROVED'
+        JOIN ods.data_use_consent c ON c.patient_party_id = v.patient_party_id AND c.consent_type = 'ANALYTICS'
+             AND c.revoked_at IS NULL
+        WHERE v.risk_band = 'HIGH' ORDER BY v.risk_score DESC LIMIT 15""")
+    return {"segments": segs, "risk_bands": bands, "outreach": outreach}
+
+
+def pipeline_overview(s: Session) -> dict:
+    runs = s.execute("""SELECT run_id, trigger, started_at, finished_at, status, summary, steps
+                        FROM insight.pipeline_run ORDER BY run_id DESC LIMIT 12""")
+    models = s.execute("""
+        SELECT r.model_id, r.model_name, r.model_task, r.algorithm, r.status, r.approved_at,
+               ap.first_name || ' ' || ap.last_name AS approved_by, r.fairness_report_uri,
+               i.model_family, i.version_no, i.trained_at, i.training_rows, i.features, i.metrics,
+               i.replaces_model_id, i.trained_by_run, i.approval_note,
+               (SELECT count(*) FROM insight.patient_risk_score s WHERE s.model_id = r.model_id)::int AS scores
+        FROM insight.model_registry r LEFT JOIN insight.model_version_info i USING (model_id)
+        LEFT JOIN ods.person ap ON ap.party_id = r.approved_by_party_id
+        ORDER BY i.trained_at DESC NULLS LAST, r.model_id""")
+    for m in models:
+        if m["metrics"]:
+            m["metrics"].pop("feature_deciles", None)
+    assets = s.execute("""
+        SELECT a.source_id, a.zone, count(*)::int AS files, sum(a.row_count)::bigint AS rows,
+               max(a.ingested_at) AS last_ingested,
+               count(*) FILTER (WHERE a.quality_status = 'QUARANTINED')::int AS quarantined
+        FROM lake.data_asset a WHERE a.storage_uri LIKE 's3://%' AND a.sha256 IS NOT NULL OR a.source_id = 'CAREBRIDGE_APP'
+        GROUP BY 1, 2 ORDER BY 1, 2""")
+    docs = s.execute("""SELECT count(*)::int AS notes,
+                               (SELECT count(*) FROM lake.document_entity)::int AS entities,
+                               (SELECT count(*) FROM ods.patient_risk_factor WHERE source = 'NLP_EXTRACTED')::int AS factors
+                        FROM lake.document WHERE document_type = 'VISIT_NOTE'""")[0]
+    return {"runs": runs, "models": models, "assets": assets, "documents": docs}

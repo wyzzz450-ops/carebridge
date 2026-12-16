@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="680" viewBox="0 0 1500 680" font-family="Helvetica,Arial,sans-serif">
+<rect width="1500" height="680" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#34495E" stroke-width="1.4"/></marker></defs>
+<text x="750" y="30" font-size="17" font-weight="bold" text-anchor="middle" fill="#14213D">Application design: layers, and where each optimisation lives</text>
+<rect x="20" y="55" width="200" height="98" rx="7" fill="#F4F4F4" stroke="#34495E" stroke-width="1.2"/>
+<text x="120" y="108.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">Presentation</text>
+<rect x="240" y="55" width="900" height="98" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="255" y="79" font-size="13.5" font-weight="bold" text-anchor="start" fill="#14213D">Browser single-page app</text>
+<text x="255" y="101" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">app/static/index.html + app.js: 7 tabs (quote, doctors, account, claims,</text>
+<text x="255" y="118" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">insights, pipeline and models, rates). Shows SQL statements per request.</text>
+<line x1="690" y1="153" x2="690" y2="177" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="20" y="177" width="200" height="98" rx="7" fill="#EAF1FB" stroke="#34495E" stroke-width="1.2"/>
+<text x="120" y="230.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">API + use cases</text>
+<rect x="240" y="177" width="900" height="98" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="255" y="201" font-size="13.5" font-weight="bold" text-anchor="start" fill="#14213D">Flask JSON API + use-case layer</text>
+<text x="255" y="223" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">app/server.py: one ORM Session = one transaction per request; commit on 2xx,</text>
+<text x="255" y="240" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">rollback on error; SQLSTATE -&gt; HTTP (23505/23P01 -&gt; 409, check -&gt; 422).</text>
+<text x="255" y="257" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">app/services.py: one function per business transaction (UC-Q, UC-R, UC-B, UC-M, UC-P).</text>
+<line x1="690" y1="275" x2="690" y2="299" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="20" y="299" width="200" height="98" rx="7" fill="#EFEAF8" stroke="#34495E" stroke-width="1.2"/>
+<text x="120" y="352.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">Persistence (ORM)</text>
+<rect x="240" y="299" width="900" height="98" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="255" y="323" font-size="13.5" font-weight="bold" text-anchor="start" fill="#14213D">cborm (our ORM)</text>
+<text x="255" y="345" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">Declarative models (carebridge/models.py, 30 classes) | Session: identity map, unit of work,</text>
+<text x="255" y="362" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">dirty tracking (UPDATE only changed columns) | relationships: lazy or selectin (one IN query)</text>
+<text x="255" y="379" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">| query builder with bind parameters | statement log -&gt; X-SQL-Statements header</text>
+<line x1="690" y1="397" x2="690" y2="421" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="20" y="421" width="200" height="98" rx="7" fill="#F4F4F4" stroke="#34495E" stroke-width="1.2"/>
+<text x="120" y="474.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">Connectivity</text>
+<rect x="240" y="421" width="900" height="98" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="255" y="445" font-size="13.5" font-weight="bold" text-anchor="start" fill="#14213D">cbdb (DB-API-style driver)</text>
+<text x="255" y="467" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">psycopg2 when installed; otherwise libpq via ctypes (PQexecParams: server-side</text>
+<text x="255" y="484" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">parameters, no string-built SQL) | type decoding (numeric, dates, json, arrays) | per-thread connections</text>
+<line x1="690" y1="519" x2="690" y2="543" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="20" y="543" width="200" height="98" rx="7" fill="#EAF6EE" stroke="#34495E" stroke-width="1.2"/>
+<text x="120" y="596.0" font-size="13" font-weight="bold" text-anchor="middle" fill="#14213D">Database + lake</text>
+<rect x="240" y="543" width="900" height="98" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="255" y="567" font-size="13.5" font-weight="bold" text-anchor="start" fill="#14213D">PostgreSQL 16 (Supabase or local) + data_lake/</text>
+<text x="255" y="589" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">ods / ref / lake / ext / insight schemas (Parts II-IV) | constraints, triggers, EXCLUDE, partial unique</text>
+<text x="255" y="606" font-size="11.5" font-weight="normal" text-anchor="start" fill="#14213D">indexes enforce the rules | materialized views, partitions, indexes (Part III) | files: landing -&gt; bronze -&gt; silver -&gt; gold</text>
+<rect x="1170" y="55" width="310" height="466" rx="7" fill="#F1ECF9" stroke="#34495E" stroke-width="1.2"/>
+<text x="1325" y="80" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#14213D">Pipeline module (pipeline/)</text>
+<text x="1185" y="108" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">python -m pipeline run | watch | approve</text>
+<text x="1185" y="126" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">| score | status</text>
+<text x="1185" y="144" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D"></text>
+<text x="1185" y="162" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">run.py: ingest, NLP, retrain, score,</text>
+<text x="1185" y="180" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">drift, run log; advisory lock so</text>
+<text x="1185" y="198" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">only one run at a time</text>
+<text x="1185" y="216" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">nlp.py: NLP-RF-1 rules with spans</text>
+<text x="1185" y="234" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">ml.py: Model A (3 algorithms, CV,</text>
+<text x="1185" y="252" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">fairness) and Model B (K-means)</text>
+<text x="1185" y="270" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">prepare_nhanes.py: bronze -&gt; silver</text>
+<text x="1185" y="288" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D"></text>
+<text x="1185" y="306" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">Writes in bulk: one INSERT ... SELECT</text>
+<text x="1185" y="324" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">FROM unnest(arrays) per table</text>
+<text x="1185" y="342" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">Registers models through the ORM</text>
+<text x="1185" y="360" font-size="11.3" font-weight="normal" text-anchor="start" fill="#14213D">(unit of work, one transaction)</text>
+<polyline points="1325,521 1325,600 1140,600" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1330" y="560" font-size="11" font-weight="normal" text-anchor="start" fill="#14213D">same cbdb / cborm</text>
+</svg>

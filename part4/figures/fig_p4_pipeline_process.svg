@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1700" height="820" viewBox="0 0 1700 820" font-family="Helvetica,Arial,sans-serif">
+<rect width="1700" height="820" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#34495E" stroke-width="1.4"/></marker></defs>
+<text x="850" y="30" font-size="17" font-weight="bold" text-anchor="middle" fill="#14213D">Data-driven pipeline: process model (BPMN-style). One run = one row in insight.pipeline_run</text>
+<rect x="10" y="50" width="1680" height="177" rx="6" fill="#F4F4F4" stroke="#34495E" stroke-width="1.2"/>
+<text x="30" y="142.5" font-size="13" font-weight="bold" fill="#14213D" transform="rotate(-90 30 142.5)" text-anchor="middle">Data feeds / EHR</text>
+<rect x="10" y="235" width="1680" height="177" rx="6" fill="#EFEAF8" stroke="#34495E" stroke-width="1.2"/>
+<text x="30" y="327.5" font-size="13" font-weight="bold" fill="#14213D" transform="rotate(-90 30 327.5)" text-anchor="middle">Pipeline (pipeline/run.py)</text>
+<rect x="10" y="420" width="1680" height="177" rx="6" fill="#EAF1FB" stroke="#34495E" stroke-width="1.2"/>
+<text x="30" y="512.5" font-size="13" font-weight="bold" fill="#14213D" transform="rotate(-90 30 512.5)" text-anchor="middle">Database (PostgreSQL)</text>
+<rect x="10" y="605" width="1680" height="177" rx="6" fill="#FBF3E4" stroke="#34495E" stroke-width="1.2"/>
+<text x="30" y="697.5" font-size="13" font-weight="bold" fill="#14213D" transform="rotate(-90 30 697.5)" text-anchor="middle">Model approver (web app)</text>
+<circle cx="70" cy="138.5" r="17" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<text x="70" y="172.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">file lands in</text>
+<text x="70" y="184.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">landing/</text>
+<rect x="120" y="101.5" width="170" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="205.0" y="129.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">New delivery</text>
+<text x="205.0" y="142.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">NHANES .xpt, PLACES .csv,</text>
+<text x="205.0" y="155.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">visit notes .txt</text>
+<rect x="120" y="286.5" width="150" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="195.0" y="314.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Trigger</text>
+<text x="195.0" y="327.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">watcher (file event),</text>
+<text x="195.0" y="340.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">schedule, button</text>
+<rect x="300" y="280.5" width="160" height="86" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="380.0" y="308.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Ingest</text>
+<text x="380.0" y="321.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">SHA-256 vs catalog;</text>
+<text x="380.0" y="334.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">copy to bronze/v=hash;</text>
+<text x="380.0" y="347.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">quality check</text>
+<polygon points="510,297.5 536,323.5 510,349.5 484,323.5" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="510" y="328.5" font-size="18" font-weight="bold" text-anchor="middle" fill="#14213D">×</text>
+<text x="510" y="285.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">new notes?</text>
+<rect x="570" y="286.5" width="160" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="650.0" y="314.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">NLP-RF-1</text>
+<text x="650.0" y="327.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">extract values + spans;</text>
+<text x="650.0" y="340.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">skip if no consent</text>
+<polygon points="790,297.5 816,323.5 790,349.5 764,323.5" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="790" y="328.5" font-size="18" font-weight="bold" text-anchor="middle" fill="#14213D">×</text>
+<text x="790" y="279.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">training files of a</text>
+<text x="790" y="291.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">model family changed?</text>
+<rect x="850" y="286.5" width="160" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="930.0" y="314.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Retrain family</text>
+<text x="930.0" y="327.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">silver table -&gt; 3</text>
+<text x="930.0" y="340.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">algorithms, CV, audit</text>
+<polygon points="1070,297.5 1096,323.5 1070,349.5 1044,323.5" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="1070" y="328.5" font-size="18" font-weight="bold" text-anchor="middle" fill="#14213D">×</text>
+<text x="1070" y="279.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">quality gate</text>
+<text x="1070" y="291.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">passed?</text>
+<rect x="1270" y="280.5" width="160" height="86" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1350.0" y="308.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Score members</text>
+<text x="1350.0" y="321.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">APPROVED model,</text>
+<text x="1350.0" y="334.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">consent, &gt;=3 inputs</text>
+<text x="1350.0" y="347.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">incl. body size</text>
+<rect x="1470" y="286.5" width="140" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1540.0" y="314.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Drift check</text>
+<text x="1540.0" y="327.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">PSI per input vs</text>
+<text x="1540.0" y="340.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">training deciles</text>
+<rect x="300" y="480.5" width="160" height="56" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="380.0" y="506.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">lake.data_asset</text>
+<text x="380.0" y="519.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">lake.asset_lineage</text>
+<rect x="570" y="480.5" width="200" height="56" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="670.0" y="506.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">lake.document, document_entity,</text>
+<text x="670.0" y="519.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">ods.patient_risk_factor</text>
+<rect x="880" y="475.5" width="200" height="66" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="980.0" y="499.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">model_registry: VALIDATED</text>
+<text x="980.0" y="512.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">or DRAFT; model_version_info,</text>
+<text x="980.0" y="525.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">model_training_asset</text>
+<rect x="1270" y="475.5" width="180" height="66" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1360.0" y="499.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">insight.patient_risk_score</text>
+<text x="1360.0" y="512.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">trigger: APPROVED model</text>
+<text x="1360.0" y="525.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">+ ANALYTICS consent</text>
+<rect x="1470" y="480.5" width="150" height="56" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1545.0" y="506.0" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">insight.pipeline_run</text>
+<text x="1545.0" y="519.0" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">steps + summary</text>
+<circle cx="1655" cy="508.5" r="17" fill="#fff" stroke="#34495E" stroke-width="3"/>
+<text x="1655" y="542.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">run</text>
+<text x="1655" y="554.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#14213D">logged</text>
+<rect x="1000" y="656.5" width="160" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1080.0" y="684.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Review challenger</text>
+<text x="1080.0" y="697.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">AUC vs champion,</text>
+<text x="1080.0" y="710.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">fairness gaps</text>
+<rect x="1210" y="656.5" width="170" height="74" rx="7" fill="#fff" stroke="#34495E" stroke-width="1.2"/>
+<text x="1295.0" y="684.5" font-size="10.8" font-weight="bold" text-anchor="middle" fill="#14213D">Approve with note</text>
+<text x="1295.0" y="697.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">VALIDATED-&gt;APPROVED;</text>
+<text x="1295.0" y="710.5" font-size="10.8" font-weight="normal" text-anchor="middle" fill="#14213D">champion -&gt; RETIRED</text>
+<text x="1400" y="753.5" font-size="11" font-weight="normal" text-anchor="start" fill="#14213D" font-style="italic">a human decision: no model scores anyone without it</text>
+<line x1="87" y1="138.5" x2="120" y2="138.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="205.0" y1="175.5" x2="195.0" y2="286.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="270" y1="323.5" x2="300" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="460" y1="323.5" x2="484" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="380.0" y1="366.5" x2="380.0" y2="480.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="536" y1="323.5" x2="570" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="548" y="317.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">yes</text>
+<polyline points="510,349.5 510,383.5 790,383.5 790,349.5" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="520" y="379.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">no</text>
+<line x1="650.0" y1="360.5" x2="670.0" y2="480.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="730" y1="323.5" x2="764" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="816" y1="323.5" x2="850" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="828" y="317.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">yes</text>
+<polyline points="790,297.5 790,253.5 1310,253.5 1310,280.5" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1000" y="249.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">no: keep the approved model</text>
+<line x1="1010" y1="323.5" x2="1044" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1070,349.5 1070,458.5 980,458.5 980,475.5" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1080" y="369.5" font-size="10" font-weight="normal" text-anchor="start" fill="#14213D">yes: VALIDATED / no: DRAFT</text>
+<polyline points="1080,518.5 1080,518.5 1080,656.5" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1160" y1="693.5" x2="1210" y2="693.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<polyline points="1380,693.5 1458,693.5 1458,353.5 1430,353.5" fill="none" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)" stroke-dasharray="6,4"/>
+<text x="1466" y="683.5" font-size="10.5" font-weight="normal" text-anchor="start" fill="#14213D">approval starts a scoring run</text>
+<line x1="1096" y1="323.5" x2="1270" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<text x="1170" y="317.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D">continue</text>
+<line x1="1320" y1="366.5" x2="1320" y2="475.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1430" y1="323.5" x2="1470" y2="323.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1540.0" y1="360.5" x2="1545.0" y2="480.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+<line x1="1620" y1="508.5" x2="1638" y2="508.5" stroke="#34495E" stroke-width="1.3" marker-end="url(#a)"/>
+</svg>

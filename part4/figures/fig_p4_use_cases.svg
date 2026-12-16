@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="960" viewBox="0 0 1500 960" font-family="Helvetica,Arial,sans-serif">
+<rect width="1500" height="960" fill="#fff"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#34495E"/></marker><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#34495E" stroke-width="1.4"/></marker></defs>
+<text x="750" y="32" font-size="18" font-weight="bold" text-anchor="middle" fill="#14213D">CareBridge application, Part IV: UML use-case diagram</text>
+<rect x="250" y="55" width="1000" height="890" rx="12" fill="#FAFBFD" stroke="#34495E" stroke-width="1.2"/>
+<text x="750" y="80" font-size="14" font-weight="bold" text-anchor="middle" fill="#14213D">CareBridge web application + data pipeline (one PostgreSQL database)</text>
+<rect x="270" y="95" width="470" height="270" rx="10" fill="#EAF1FB" stroke="#34495E" stroke-width="1.2"/>
+<text x="282" y="115" font-size="13" font-weight="bold" text-anchor="start" fill="#14213D">Sell and keep policies</text>
+<ellipse cx="505" cy="150" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="154.0" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-Q1 Browse plans and benefits</text>
+<ellipse cx="505" cy="215" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="212.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-Q2 Request and price a quote</text>
+<text x="505" y="225.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(rate in force on the start date)</text>
+<ellipse cx="505" cy="285" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="282.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-Q3 Accept: issue policy, parties,</text>
+<text x="505" y="295.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">benefits, coverage, first premium</text>
+<ellipse cx="505" cy="342" rx="125.0" ry="19.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="346.0" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-Q4 Decline or let a quote expire</text>
+<rect x="760" y="95" width="470" height="270" rx="10" fill="#FBF3E4" stroke="#34495E" stroke-width="1.2"/>
+<text x="772" y="115" font-size="13" font-weight="bold" text-anchor="start" fill="#14213D">Rates (actuarial)</text>
+<ellipse cx="995" cy="160" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="157.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-R1 View the rate card in force</text>
+<text x="995" y="170.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">on any date</text>
+<ellipse cx="995" cy="230" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="227.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-R2 Review evidence: claim trend,</text>
+<text x="995" y="240.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">member mix by county segment</text>
+<ellipse cx="995" cy="305" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="302.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-R3 File and publish a rate</text>
+<text x="995" y="315.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">revision (dated, explained)</text>
+<rect x="270" y="385" width="470" height="250" rx="10" fill="#EAF6EE" stroke="#34495E" stroke-width="1.2"/>
+<text x="282" y="405" font-size="13" font-weight="bold" text-anchor="start" fill="#14213D">Care and member self-service</text>
+<ellipse cx="505" cy="435" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="439.0" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-B1 Find a doctor with open slots</text>
+<ellipse cx="505" cy="495" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="492.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-B2 Book or cancel a visit</text>
+<text x="505" y="505.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(no double booking)</text>
+<ellipse cx="505" cy="560" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="557.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-M1 See account, visits, claims,</text>
+<text x="505" y="570.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">quotes, activity and own health data</text>
+<ellipse cx="505" cy="615" rx="145.0" ry="17.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="619.0" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-M2 Give or withdraw analytics consent</text>
+<rect x="760" y="385" width="470" height="540" rx="10" fill="#F1ECF9" stroke="#34495E" stroke-width="1.2"/>
+<text x="772" y="405" font-size="13" font-weight="bold" text-anchor="start" fill="#14213D">Data pipeline and model governance</text>
+<ellipse cx="995" cy="440" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="437.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P1 Land a file or a visit note</text>
+<text x="995" y="450.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(public data, EHR export)</text>
+<ellipse cx="995" cy="510" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="507.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P2 Ingest: hash, version, quality</text>
+<text x="995" y="520.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">check, catalog (bronze)</text>
+<ellipse cx="995" cy="580" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="577.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P3 Extract risk factors from notes</text>
+<text x="995" y="590.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(NLP-RF-1, consent checked)</text>
+<ellipse cx="995" cy="650" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="647.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P4 Retrain a model when its</text>
+<text x="995" y="660.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">training data changed</text>
+<ellipse cx="995" cy="720" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="717.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P5 Review and approve a model</text>
+<text x="995" y="730.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(champion vs challenger, fairness)</text>
+<ellipse cx="995" cy="790" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="787.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P6 Score consented members</text>
+<text x="995" y="800.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">with the APPROVED model</text>
+<ellipse cx="995" cy="860" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="995" y="857.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-P7 Check drift; log every run</text>
+<text x="995" y="870.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(insight.pipeline_run)</text>
+<rect x="270" y="655" width="470" height="270" rx="10" fill="#F6F6F6" stroke="#34495E" stroke-width="1.2"/>
+<text x="282" y="675" font-size="13" font-weight="bold" text-anchor="start" fill="#14213D">Insight and operations</text>
+<ellipse cx="505" cy="710" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="707.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-I1 County health segments with</text>
+<text x="505" y="720.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">CareBridge members</text>
+<ellipse cx="505" cy="780" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="777.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-I2 Prevention outreach list</text>
+<text x="505" y="790.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">(HIGH band, consented)</text>
+<ellipse cx="505" cy="850" rx="125.0" ry="26.0" fill="#fff" stroke="#34495E" stroke-width="1.3"/>
+<text x="505" y="847.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">UC-I3 Claims dashboard by month</text>
+<text x="505" y="860.5" font-size="11.2" font-weight="normal" text-anchor="middle" fill="#14213D">and plan</text>
+<circle cx="110" cy="156" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="110" y1="166" x2="110" y2="194" stroke="#34495E" stroke-width="1.3"/>
+<line x1="94" y1="176" x2="126" y2="176" stroke="#34495E" stroke-width="1.3"/>
+<line x1="110" y1="194" x2="97" y2="214" stroke="#34495E" stroke-width="1.3"/>
+<line x1="110" y1="194" x2="123" y2="214" stroke="#34495E" stroke-width="1.3"/>
+<text x="110" y="231.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Member or</text>
+<text x="110" y="244.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">prospect</text>
+<circle cx="110" cy="486" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="110" y1="496" x2="110" y2="524" stroke="#34495E" stroke-width="1.3"/>
+<line x1="94" y1="506" x2="126" y2="506" stroke="#34495E" stroke-width="1.3"/>
+<line x1="110" y1="524" x2="97" y2="544" stroke="#34495E" stroke-width="1.3"/>
+<line x1="110" y1="524" x2="123" y2="544" stroke="#34495E" stroke-width="1.3"/>
+<text x="110" y="568.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Member</text>
+<circle cx="110" cy="766" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="110" y1="776" x2="110" y2="804" stroke="#34495E" stroke-width="1.3"/>
+<line x1="94" y1="786" x2="126" y2="786" stroke="#34495E" stroke-width="1.3"/>
+<line x1="110" y1="804" x2="97" y2="824" stroke="#34495E" stroke-width="1.3"/>
+<line x1="110" y1="804" x2="123" y2="824" stroke="#34495E" stroke-width="1.3"/>
+<text x="110" y="848.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Care manager</text>
+<circle cx="1390" cy="176" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="1390" y1="186" x2="1390" y2="214" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1374" y1="196" x2="1406" y2="196" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1390" y1="214" x2="1377" y2="234" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1390" y1="214" x2="1403" y2="234" stroke="#34495E" stroke-width="1.3"/>
+<text x="1390" y="258.0" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Actuary</text>
+<circle cx="1390" cy="666" r="10" fill="#fff" stroke="#34495E" stroke-width="1.4"/>
+<line x1="1390" y1="676" x2="1390" y2="704" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1374" y1="686" x2="1406" y2="686" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1390" y1="704" x2="1377" y2="724" stroke="#34495E" stroke-width="1.3"/>
+<line x1="1390" y1="704" x2="1403" y2="724" stroke="#34495E" stroke-width="1.3"/>
+<text x="1390" y="741.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Model approver</text>
+<text x="1390" y="754.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">(named staff)</text>
+<rect x="1320" y="452" width="140" height="56" rx="4" fill="#F2F2F2" stroke="#34495E" stroke-width="1.2"/>
+<text x="1390" y="471" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D" font-style="italic">«system»</text>
+<text x="1390" y="486.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">Watcher /</text>
+<text x="1390" y="499.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">scheduler</text>
+<rect x="1320" y="852" width="140" height="56" rx="4" fill="#F2F2F2" stroke="#34495E" stroke-width="1.2"/>
+<text x="1390" y="871" font-size="10" font-weight="normal" text-anchor="middle" fill="#14213D" font-style="italic">«system»</text>
+<text x="1390" y="886.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">EHR / CDC</text>
+<text x="1390" y="899.5" font-size="11.5" font-weight="normal" text-anchor="middle" fill="#14213D">data feeds</text>
+<line x1="140" y1="200" x2="380.0" y2="150" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="200" x2="380.0" y2="215" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="200" x2="380.0" y2="285" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="200" x2="380.0" y2="342" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="530" x2="380.0" y2="435" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="530" x2="380.0" y2="495" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="530" x2="380.0" y2="560" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="530" x2="360.0" y2="615" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="810" x2="380.0" y2="710" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="810" x2="380.0" y2="780" stroke="#34495E" stroke-width="1.1"/>
+<line x1="140" y1="810" x2="380.0" y2="850" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1360" y1="220" x2="1120.0" y2="160" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1360" y1="220" x2="1120.0" y2="230" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1360" y1="220" x2="1120.0" y2="305" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1360" y1="710" x2="1120.0" y2="720" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1320" y1="480" x2="1120.0" y2="510" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1320" y1="480" x2="1120.0" y2="580" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1320" y1="480" x2="1120.0" y2="650" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1320" y1="480" x2="1120.0" y2="790" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1320" y1="480" x2="1120.0" y2="860" stroke="#34495E" stroke-width="1.1"/>
+<line x1="1320" y1="880" x2="1120.0" y2="440" stroke="#34495E" stroke-width="1.1"/>
+<line x1="505" y1="239" x2="505" y2="261" stroke="#34495E" stroke-width="1.1" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="575" y="254.0" font-size="10" font-weight="normal" text-anchor="start" fill="#14213D" font-style="italic">«extend»</text>
+<line x1="995" y1="744" x2="995" y2="766" stroke="#34495E" stroke-width="1.1" stroke-dasharray="6,4" marker-end="url(#o)"/>
+<text x="1065" y="759.0" font-size="10" font-weight="normal" text-anchor="start" fill="#14213D" font-style="italic">«precedes»</text>
+</svg>
