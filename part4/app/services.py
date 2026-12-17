@@ -2,7 +2,7 @@
 
 UC-Q  quote -> price -> accept -> issue policy           (quote_and_price, issue_policy)
 UC-R  file and publish a rate revision                    (publish_rate_revision)
-UC-B  find a doctor and book / cancel a visit             (find_doctors, book_visit, cancel_visit)
+UC-B  find a doctor, check insurance, book / cancel      (find_doctors, check_coverage, book_visit, cancel_visit)
 UC-M  member account: policies, visits, claims, data      (member_account, revoke_consent)
 UC-P  pipeline oversight: runs, model approval            (pipeline_overview; pipeline.run.approve)
 """
@@ -13,9 +13,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from carebridge.cbdb import DatabaseError
 from carebridge.cborm import Session, selectin
-from carebridge.models import (Appointment, BenefitCoverage, Claim, Consent, Party, Person, Plan, Policy,
-                               PolicyBenefit, PolicyParty, Premium, Quote, QuoteBenefit, QuoteEvent,
-                               QuoteMember, RateRevision)
+from carebridge.models import (Appointment, AppointmentInsurance, VisitCoverage, BenefitCoverage, Claim, Consent, Party,
+                               Person, Plan, Policy, PolicyBenefit, PolicyParty, Premium, Quote, QuoteBenefit,
+                               QuoteEvent, QuoteMember, RateRevision)
 
 TOBACCO_FACTOR_NOTE = "tobacco users pay the tobacco rate from the rate book"
 COUNTIES = {"36061": "New York County (Manhattan), NY", "36047": "Kings County (Brooklyn), NY",
@@ -286,14 +286,104 @@ def find_doctors(s: Session, specialty: str | None, county: str | None, day: str
     return rows
 
 
-def book_visit(s: Session, req: dict) -> dict:
-    pid, start = int(req["provider_party_id"]), req["slot_start"]
-    slot = s.execute("""SELECT slot_status, visit_mode FROM ods.v_slot_status
-                        WHERE provider_party_id = $1 AND start_time = $2::timestamptz""", [pid, start])
+def _slot(s: Session, provider_party_id: int, start) -> dict:
+    slot = s.execute("""SELECT slot_status, visit_mode, facility_id, start_time FROM ods.v_slot_status
+                        WHERE provider_party_id = $1 AND start_time = $2::timestamptz""", [provider_party_id, start])
     if not slot:
         raise UseCaseError("no such slot", 404)
+    return slot[0]
+
+
+def check_coverage(s: Session, req: dict) -> dict:
+    """UC-B3: check the insurance details a member gives for a visit, before or while booking.
+
+    The member names a CareBridge policy number and their member ID. The visit is covered when the
+    policy is ACTIVE on the visit date, the member is a COVERED_MEMBER of it on that date, and their
+    coverage includes the benefit for this kind of visit (OFFICE in person, TELE online). In network
+    = the plan's insurer is in the doctor's networks at the slot's facility. In network and covered:
+    the member pays the plan's copay (never more than the fee); otherwise the full fee."""
+    policy_number = str(req.get("policy_number") or "").strip().upper()
+    member_raw = str(req.get("member_id") or "").strip()
+    if not policy_number or not member_raw:
+        raise UseCaseError("enter the policy number and the member ID from your insurance card", 422)
+    if not member_raw.isdigit():
+        raise UseCaseError("the member ID is the number on your insurance card, digits only", 422)
+    member_id, patient = int(member_raw), int(req["patient_party_id"])
+    pid = int(req["provider_party_id"])
+    slot = _slot(s, pid, req["slot_start"])
+    visit_day = slot["start_time"].date()
+
+    pol = s.query(Policy).filter_by(policy_number=policy_number).first()
+    if pol is None:
+        raise UseCaseError(f"we could not find policy {policy_number} - check the number on your card", 404)
+    if member_id != patient:
+        raise UseCaseError("that member ID is not yours - you can only use insurance that covers you", 422)
+    pp = s.query(PolicyParty).filter_by(policy_id=pol.policy_id, party_id=member_id,
+                                        party_role="COVERED_MEMBER").first()
+    if pp is None:
+        raise UseCaseError(f"member {member_id} is not covered by policy {policy_number}", 422)
+    in_force = (pol.status == "ACTIVE" and _date(pol.effective_date) <= visit_day
+                and (pol.end_date is None or _date(pol.end_date) > visit_day)
+                and _date(pp.role_start_date) <= visit_day
+                and (pp.role_end_date is None or _date(pp.role_end_date) > visit_day))
+    if not in_force:
+        raise UseCaseError(f"policy {policy_number} is not in force on {visit_day.isoformat()}", 422)
+
+    plan = pol.plan
+    benefit_code = "TELE" if slot["visit_mode"] == "ONLINE" else "OFFICE"
+    benefit = next((b for b in plan.benefits if b.benefit_code == benefit_code), None)
+    covered = benefit is not None and bool(s.execute("""
+        SELECT 1 FROM ods.benefit_coverage
+        WHERE policy_id = $1 AND benefit_code = $2 AND policy_party_id = $3
+          AND start_date <= $4 AND (end_date IS NULL OR end_date > $4)""",
+        [pol.policy_id, benefit_code, pp.policy_party_id, visit_day]))
+    doc = s.execute("""
+        SELECT consult_fee, bool_or($3 = ANY(in_network_insurers)) AS in_network
+        FROM ods.mv_provider_directory
+        WHERE provider_party_id = $1 AND ($2::bigint IS NULL OR facility_id = $2)
+        GROUP BY consult_fee ORDER BY consult_fee DESC LIMIT 1""",
+        [pid, None if slot["visit_mode"] == "ONLINE" else slot["facility_id"], plan.insurer_party_id])
+    if not doc:
+        raise UseCaseError("this doctor is not in the CareBridge directory", 404)
+    fee, in_network = money(doc[0]["consult_fee"]), bool(doc[0]["in_network"])
+    copay = money(benefit.copay) if benefit is not None else None
+    pays = min(copay, fee) if covered and in_network else fee
+    if not covered:
+        note = (f"Your plan does not cover {'online' if benefit_code == 'TELE' else 'office'} visits, "
+                f"so you pay the full fee.")
+    elif not in_network:
+        note = "This doctor is out of network for your plan, so you pay the full fee."
+    else:
+        note = f"In network: you pay your {benefit.benefit_name.lower()} copay."
+    return {"policy_number": pol.policy_number, "plan": plan.plan_name, "member_id": member_id,
+            "policy_party_id": pp.policy_party_id, "benefit_code": benefit_code,
+            "benefit": benefit.benefit_name if benefit is not None else None, "covered": covered,
+            "in_network": in_network, "consult_fee": fee, "copay": copay, "member_pays": pays,
+            "insurance_saves": fee - pays, "note": note}
+
+
+def saved_insurance(s: Session, party_id: int) -> list[dict]:
+    """The member's active CareBridge policies on which they are a covered member (their insurance cards)."""
+    return s.execute("""
+        SELECT p.policy_number, pl.plan_name, pp.party_id AS member_id
+        FROM ods.policy_party pp
+        JOIN ods.insurance_policy p ON p.policy_id = pp.policy_id
+        JOIN ods.insurance_plan pl ON pl.plan_id = p.plan_id
+        WHERE pp.party_id = $1 AND pp.party_role = 'COVERED_MEMBER' AND p.status = 'ACTIVE'
+          AND (pp.role_end_date IS NULL OR pp.role_end_date > current_date)
+          AND (p.end_date IS NULL OR p.end_date > current_date)
+        ORDER BY p.effective_date DESC""", [party_id])
+
+
+def book_visit(s: Session, req: dict) -> dict:
+    pid, start = int(req["provider_party_id"]), req["slot_start"]
+    slot = [_slot(s, pid, start)]
     if slot[0]["slot_status"] != "OPEN":
         raise UseCaseError("that slot was just taken - please pick another", 409)
+    cover = None
+    if req.get("insurance"):                         # checked before anything is written
+        cover = check_coverage(s, {**req["insurance"], "provider_party_id": pid, "slot_start": start,
+                                   "patient_party_id": req["patient_party_id"]})
     num = _next_number(s, "W-", "ods.appointment", "appointment_number")
     a = s.add(Appointment(appointment_number=num, provider_party_id=pid, slot_start_time=start,
                           patient_party_id=int(req["patient_party_id"]), visit_reason=req.get("reason") or "Consultation",
@@ -305,7 +395,19 @@ def book_visit(s: Session, req: dict) -> dict:
         if e.sqlstate == "23505":
             raise UseCaseError("that slot was just taken - please pick another", 409)
         raise
-    return {"appointment": a.to_dict()}
+    if cover:
+        # The PRIMARY coverage row is the one a claim for this visit will reference; its foreign
+        # keys re-check that the policy party is a covered member and is the patient.
+        result = ("ELIGIBLE" if cover["covered"] and cover["in_network"]
+                  else "NEEDS_REVIEW" if cover["covered"] else "NOT_ELIGIBLE")
+        s.add(VisitCoverage(appointment_number=num, policy_party_id=cover["policy_party_id"],
+                            patient_party_id=int(req["patient_party_id"]), coverage_result=result,
+                            priority="PRIMARY"))
+        s.flush()
+        s.add(AppointmentInsurance(appointment_number=num, policy_party_id=cover["policy_party_id"],
+                                   benefit_code=cover["benefit_code"], in_network=cover["in_network"],
+                                   consult_fee=cover["consult_fee"], member_pays=cover["member_pays"]))
+    return {"appointment": a.to_dict(), "insurance": cover}
 
 
 def cancel_visit(s: Session, number: str, party_id: int) -> dict:
@@ -327,7 +429,7 @@ def member_account(s: Session, party_id: int) -> dict:
     pols = {r.policy_id: r.policy for r in roles}
     s.query(Plan).where("plan_id = ANY($1)", [p.plan_id for p in pols.values()]).all()   # one query for all plans
     visits = s.query(Appointment).filter_by(patient_party_id=party_id).order_by("slot_start_time DESC") \
-        .options(selectin("provider"), selectin("claims")).all()
+        .options(selectin("provider"), selectin("claims"), selectin("insurance")).all()
     quotes = s.query(Quote).filter_by(prospect_party_id=party_id).order_by("created_at DESC").options(selectin("plan")).all()
     consent = s.query(Consent).filter_by(patient_party_id=party_id).order_by("granted_at").all()
     factors = s.execute("""
@@ -346,10 +448,18 @@ def member_account(s: Session, party_id: int) -> dict:
         "policies": [{**p.to_dict(), "plan": p.plan.plan_name,
                       "roles": sorted(r.party_role for r in roles if r.policy_id == pid)} for pid, p in pols.items()],
         "visits": [{**v.to_dict(), "doctor": v.provider.full_name if v.provider else None,
-                    "claims": [c.to_dict() for c in v.claims]} for v in visits],
+                    "claims": [c.to_dict() for c in v.claims],
+                    "insurance": _visit_insurance(v.insurance, roles, pols)} for v in visits],
         "quotes": [{**q.to_dict(), "plan": q.plan.plan_name} for q in quotes],
         "consents": [c.to_dict() for c in consent],
         "health_data": factors, "risk": score, "activity": activity}
+
+
+def _visit_insurance(ins, roles, pols) -> dict | None:
+    if ins is None:
+        return None
+    pol_id = next((r.policy_id for r in roles if r.policy_party_id == ins.policy_party_id), None)
+    return {**ins.to_dict(), "policy_number": pols[pol_id].policy_number if pol_id in pols else None}
 
 
 def revoke_consent(s: Session, party_id: int, kind: str = "ANALYTICS") -> dict:

@@ -89,15 +89,81 @@ async function searchDoctors() {
      <small>${esc(x.specialty_name)} · ${esc(x.facility_name)}, ${esc(x.city)} · fee ${usd(x.consult_fee)} · ${x.in_network ? "in network" : "out of network"}${x.online ? " · online visits" : ""}</small>
      <div class="slots">${x.slots.length ? x.slots.map(s => `<button class="chip" data-p="${x.provider_party_id}" data-s="${esc(s.start)}">${new Date(s.start).toLocaleTimeString([], {hour: "numeric", minute: "2-digit"})} ${s.mode === "ONLINE" ? "online" : "in person"}</button>`).join("") : '<span class="mini">no open slots that day</span>'}</div></div>`).join("")
     : "<p>No doctors match.</p>";
-  document.querySelectorAll("#docs .chip").forEach(b => b.onclick = async () => {
+  document.querySelectorAll("#docs .chip").forEach(b => b.onclick = () =>
+    openBooking(d.find(x => x.provider_party_id === +b.dataset.p), b.dataset.s));
+}
+
+/* UC-B3: choose how to pay, give insurance details, see what you will pay, then confirm. */
+let SAVED_INS = null;
+async function openBooking(doc, start) {
+  const slot = doc.slots.find(s => s.start === start) || {};
+  const online = slot.mode === "ONLINE";
+  const name = `Dr ${esc(doc.first_name)} ${esc(doc.last_name)}`;
+  $("#booked").innerHTML = `<section class="box bookp" aria-labelledby="bkH">
+    <h3 id="bkH">Book ${name}</h3>
+    <p class="hint">${when(start)} · ${online ? "online visit" : "in person at " + esc(doc.facility_name)} · visit fee ${usd(doc.consult_fee)}</p>
+    <fieldset class="payw"><legend>How will you pay?</legend>
+      <label class="chk"><input type="radio" name="pay" value="ins" checked> Use my insurance</label>
+      <label class="chk"><input type="radio" name="pay" value="self"> Pay the full fee myself (${usd(doc.consult_fee)})</label>
+    </fieldset>
+    <div id="insF">
+      <p class="hint">Enter the details from your CareBridge insurance card.</p>
+      <div id="insSaved" class="acts"></div>
+      <div class="filters">
+        <div><label for="insPol">Policy number</label><input type="text" id="insPol" autocomplete="off" placeholder="e.g. SYN-000124"></div>
+        <div><label for="insMem">Member ID</label><input type="text" id="insMem" inputmode="numeric" autocomplete="off" placeholder="e.g. 200124"></div>
+        <div><button class="btn ghost" type="button" id="insChk">Check my coverage</button></div>
+      </div>
+      <div id="insRes" aria-live="polite"></div>
+    </div>
+    <div class="acts"><button class="btn" type="button" id="bkGo">Confirm booking</button><button class="btn ghost" type="button" id="bkX">Choose another time</button></div>
+    <p class="err" id="bkErr" hidden></p></section>`;
+  $("#booked").scrollIntoView({block: "nearest"});
+  const payIns = () => document.querySelector('input[name="pay"]:checked').value === "ins";
+  const details = () => ({policy_number: $("#insPol").value.trim(), member_id: $("#insMem").value.trim()});
+  const showErr = m => { $("#bkErr").textContent = m; $("#bkErr").hidden = !m; };
+  document.querySelectorAll('input[name="pay"]').forEach(r => r.onchange = () => { $("#insF").hidden = !payIns(); showErr(""); });
+  ["#insPol", "#insMem"].forEach(s => $(s).oninput = () => { $("#insRes").innerHTML = ""; showErr(""); });
+  $("#bkX").onclick = () => { $("#booked").innerHTML = ""; };
+
+  try { SAVED_INS ??= await api("GET", "/api/me/insurance"); } catch { SAVED_INS = []; }
+  $("#insSaved").innerHTML = SAVED_INS.map((c, i) => `<button class="chip" type="button" data-i="${i}">Use my saved card: ${esc(c.policy_number)} · ${esc(c.plan_name)}</button>`).join("");
+  document.querySelectorAll("#insSaved [data-i]").forEach(b => b.onclick = () => {
+    const c = SAVED_INS[+b.dataset.i]; $("#insPol").value = c.policy_number; $("#insMem").value = c.member_id; $("#insRes").innerHTML = ""; });
+
+  $("#insChk").onclick = async () => {
+    showErr("");
     try {
-      const r = await api("POST", "/api/appointments", {provider_party_id: +b.dataset.p, slot_start: b.dataset.s, reason: $("#reason").value || "Consultation"});
-      const a = r.appointment;
-      $("#booked").innerHTML = `<div class="done"><b>Booked ${esc(a.appointment_number)}</b>${when(a.slot_start_time)}${a.meeting_link ? ` · <a style="color:#fff" href="${esc(a.meeting_link)}">${esc(a.meeting_link)}</a>` : ""}<div class="acts"><button class="btn ghost" style="background:#fff" id="cx">Cancel this visit</button></div></div>`;
+      const c = await api("POST", "/api/insurance/check", {...details(), provider_party_id: doc.provider_party_id, slot_start: start});
+      $("#insRes").innerHTML = coverageHtml(c);
+    } catch (e) { $("#insRes").innerHTML = ""; showErr(e.message); }
+  };
+  $("#bkGo").onclick = async () => {
+    showErr("");
+    const req = {provider_party_id: doc.provider_party_id, slot_start: start, reason: $("#reason").value || "Consultation"};
+    if (payIns()) {
+      const d = details();
+      if (!d.policy_number || !d.member_id) return showErr("Enter your policy number and member ID, or choose to pay the fee yourself.");
+      req.insurance = d;
+    }
+    $("#bkGo").disabled = true;
+    try {
+      const r = await api("POST", "/api/appointments", req);
+      const a = r.appointment, ins = r.insurance;
+      const pays = ins ? `You pay ${usd(ins.member_pays)} with policy ${esc(ins.policy_number)}${Number(ins.insurance_saves) > 0 ? ` (insurance covers ${usd(ins.insurance_saves)})` : ` - ${esc(ins.note)}`}`
+                       : `You pay the full fee of ${usd(doc.consult_fee)}`;
+      $("#booked").innerHTML = `<div class="done"><b>Booked ${esc(a.appointment_number)}</b>${when(a.slot_start_time)} with ${name}${a.meeting_link ? ` · <a style="color:#fff" href="${esc(a.meeting_link)}">${esc(a.meeting_link)}</a>` : ""}<br>${pays}.<div class="acts"><button class="btn ghost" style="background:#fff" id="cx">Cancel this visit</button></div></div>`;
       $("#cx").onclick = async () => { await api("POST", `/api/appointments/${a.appointment_number}/cancel`); $("#booked").innerHTML = `<div class="ok">${esc(a.appointment_number)} cancelled; the slot is open again.</div>`; searchDoctors(); };
       searchDoctors();
-    } catch (e) { $("#booked").innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-  });
+    } catch (e) { showErr(e.message); $("#bkGo").disabled = false; }
+  };
+}
+function coverageHtml(c) {
+  const good = c.covered && c.in_network;
+  return `<div class="${good ? "ok" : "note"}"><b>${esc(c.plan)} · policy ${esc(c.policy_number)}</b>
+    <ul class="covl"><li>${c.covered ? "✓" : "✕"} ${esc(c.benefit || "This visit")} ${c.covered ? "covered" : "not covered"}</li>
+    <li>${c.in_network ? "✓ Doctor is in network" : "✕ Doctor is out of network"}</li></ul>
+    <p class="covp">You pay <b>${usd(c.member_pays)}</b> of the ${usd(c.consult_fee)} fee. ${esc(c.note)}</p></div>`;
 }
 
 /* ------------------------------------------------------------------ UC-M account */
@@ -124,7 +190,7 @@ async function loadAccount() {
      <table><thead><tr><th>Item</th><th>Value</th><th>Seen</th><th>Source</th></tr></thead><tbody>
      ${d.health_data.map(f => `<tr><td>${esc(f.factor_name)}</td><td>${esc(f.value_text ?? Number(f.value_numeric))} ${esc(f.unit && f.value_numeric != null ? f.unit : "")}</td><td>${day(f.observed_on)}</td><td class="mini">${esc(f.source)}${f.confidence ? ` · conf ${f.confidence}` : ""}${f.span_start != null ? ` · chars ${f.span_start}-${f.span_end}` : ""}</td></tr>`).join("") || '<tr><td colspan="4">None</td></tr>'}</tbody></table></div>
    <div class="box"><h3>Visits and claims</h3><table><thead><tr><th>Visit</th><th>When</th><th>Doctor</th><th>Status</th><th>Claim</th></tr></thead><tbody>
-     ${d.visits.map(v => `<tr><td>${esc(v.appointment_number)}<br><span class="mini">${esc(v.visit_reason)}</span></td><td>${when(v.slot_start_time)}</td><td>${esc(v.doctor)}</td><td>${pill(v.status)}${v.status === "BOOKED" ? ` <button class="chip" data-cx="${esc(v.appointment_number)}">Cancel</button>` : ""}</td><td>${v.claims.map(c => `${esc(c.claim_number)} ${pill(c.status)} ${usd(c.approved_amount)}`).join("<br>") || "-"}</td></tr>`).join("")}</tbody></table>
+     ${d.visits.map(v => `<tr><td>${esc(v.appointment_number)}<br><span class="mini">${esc(v.visit_reason)}</span></td><td>${when(v.slot_start_time)}</td><td>${esc(v.doctor)}</td><td>${pill(v.status)}${v.status === "BOOKED" ? ` <button class="chip" data-cx="${esc(v.appointment_number)}">Cancel</button>` : ""}${v.insurance ? `<br><span class="mini">Insurance ${esc(v.insurance.policy_number)} · you pay ${usd(v.insurance.member_pays)}</span>` : ""}</td><td>${v.claims.map(c => `${esc(c.claim_number)} ${pill(c.status)} ${usd(c.approved_amount)}`).join("<br>") || "-"}</td></tr>`).join("")}</tbody></table>
      <h3 style="margin-top:14px">Quotes</h3><table><tbody>${d.quotes.map(q => `<tr><td>${esc(q.quote_number)}</td><td>${esc(q.plan)}</td><td>${pill(q.status)}</td><td class="n">${usd(q.monthly_premium)}</td></tr>`).join("")}</tbody></table></div>
   </div>
   <div class="box"><h3>Activity (ods.v_member_activity)</h3><ul class="tl">${d.activity.map(a => `<li><time>${day(a.at)}</time><span><span class="k">${esc(a.kind)}</span>${esc(a.ref)} · ${esc(a.what)}</span></li>`).join("")}</ul></div>`;

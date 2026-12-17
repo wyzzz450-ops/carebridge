@@ -154,6 +154,21 @@ def doctors():
     return jsonify(uc.find_doctors(session(), a.get("specialty") or None, a.get("county") or None, a.get("day") or None))
 
 
+@app.get("/api/me/insurance")
+def my_insurance():
+    """The signed-in member's own card details, so the booking form can offer "use my saved policy"."""
+    return jsonify(uc.saved_insurance(session(), DEMO_MEMBER))
+
+
+@app.post("/api/insurance/check")
+def insurance_check():
+    b = body()
+    b["patient_party_id"] = DEMO_MEMBER
+    if not b.get("provider_party_id") or not b.get("slot_start"):
+        raise uc.UseCaseError("choose a doctor and a time first", 422)
+    return jsonify(uc.check_coverage(session(), b))
+
+
 @app.post("/api/appointments")
 def book():
     b = body()
