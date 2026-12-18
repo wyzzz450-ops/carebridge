@@ -136,6 +136,7 @@ async def main():
         await pg.wait_for_timeout(1200)
         await shot(pg, "Q01_quote_priced")
         await pg.click("#acc")
+        await pg.click("#accYes")  # the app asks for confirmation first
         await pg.wait_for_timeout(1200)
         await shot(pg, "Q02_policy_issued")
 
@@ -145,13 +146,20 @@ async def main():
         await pg.click("#find")
         await pg.wait_for_timeout(1200)
         await shot(pg, "B01_doctor_search")
-        await pg.locator("#docs .chip").first.click()
+        await pg.locator("#docs .chip.slot").first.click()
+        await pg.wait_for_timeout(800)
+        await pg.locator("#insSaved .chip").first.click()  # pay with the saved policy
+        await pg.click("#insChk")
+        await pg.wait_for_timeout(800)
+        await shot(pg, "B02_coverage_checked", full=False, el="#booked")
+        await pg.click("#bkGo")
         await pg.wait_for_timeout(1200)
-        await shot(pg, "B02_booked", full=False)
+        await shot(pg, "B03_booked", full=False)
 
         await go(pg, "rates")
         await shot(pg, "R01_rates_evidence")
         await pg.click("#pub")
+        await pg.click("#pubYes")
         await pg.wait_for_timeout(1500)
         await shot(pg, "R02_revision_published")
         await go(pg, "quote")
@@ -169,6 +177,7 @@ async def main():
         await go(pg, "account")
         await shot(pg, "M02_account_after_corrected_note")
         await pg.click("#rev")
+        await pg.click("#revYes")
         await pg.wait_for_timeout(1200)
         await shot(pg, "M03_consent_withdrawn", full=False)
         await go(pg, "claims")

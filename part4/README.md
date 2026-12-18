@@ -43,6 +43,17 @@ Evidence scripts: `python tools/eval_nlp.py`, `python tools/nlp_challenge.py`, `
 
 Tests: `sql/04_constraint_tests.sql` and `sql/13_booking_insurance_tests.sql` run inside `setup_db.sh`; `python tools/test_booking_insurance.py` tests the booking use cases against the database and rolls everything back.
 
+## Front end
+
+One page with plain JavaScript (`app/static/index.html`, `app/static/app.js`), no build step. The tabs are grouped into **Member** (Get a quote, Find a doctor, My account) and **Staff** (Claims, Insights, Pipeline & models, Rates). Two header switches are saved in the browser:
+
+- **Technical details** shows the table names, model ids, note offsets and the per-request SQL timing bar, for grading and debugging. Members see plain wording without it.
+- **Dark mode**.
+
+Actions that change records (accept a policy, publish a rate revision, withdraw consent) ask for confirmation first. Below 760px wide the tabs fold into a menu and the quote price stays at the top of the screen.
+
+Note: `figures/screens/` were taken with the earlier front end; rerun `tools/demo_scenario.py` on a fresh database to retake them.
+
 ## Paying for a visit with insurance (UC-B3)
 
 When a member books a slot, they choose **Use my insurance** or **Pay the fee myself**. With insurance they give the policy number and member ID from their card (or pick their saved card), and **Check my coverage** shows what they will pay before they confirm.
