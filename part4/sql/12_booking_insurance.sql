@@ -15,7 +15,7 @@ SET search_path = "$user", public, extensions;
 CREATE TABLE ods.appointment_insurance (
     appointment_number VARCHAR(20)   PRIMARY KEY,
     policy_party_id    BIGINT        NOT NULL,                              -- the covered member
-    benefit_code       VARCHAR(20)   NOT NULL,                              -- OFFICE or TELE
+    benefit_code       VARCHAR(20)   NOT NULL CHECK (benefit_code IN ('OFFICE','TELE')),  -- in person / online
     in_network         BOOLEAN       NOT NULL,
     consult_fee        NUMERIC(10,2) NOT NULL CHECK (consult_fee >= 0),
     member_pays        NUMERIC(10,2) NOT NULL CHECK (member_pays >= 0 AND member_pays <= consult_fee),

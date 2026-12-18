@@ -162,10 +162,9 @@ def my_insurance():
 
 @app.post("/api/insurance/check")
 def insurance_check():
+    """UC-B3: what the member would pay for this slot with these insurance details. Writes nothing."""
     b = body()
     b["patient_party_id"] = DEMO_MEMBER
-    if not b.get("provider_party_id") or not b.get("slot_start"):
-        raise uc.UseCaseError("choose a doctor and a time first", 422)
     return jsonify(uc.check_coverage(session(), b))
 
 

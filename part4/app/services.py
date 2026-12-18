@@ -13,9 +13,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from carebridge.cbdb import DatabaseError
 from carebridge.cborm import Session, selectin
-from carebridge.models import (Appointment, AppointmentInsurance, VisitCoverage, BenefitCoverage, Claim, Consent, Party,
-                               Person, Plan, Policy, PolicyBenefit, PolicyParty, Premium, Quote, QuoteBenefit,
-                               QuoteEvent, QuoteMember, RateRevision)
+from carebridge.models import (Appointment, AppointmentInsurance, BenefitCoverage, Claim, Consent, Party, Person,
+                               Plan, Policy, PolicyBenefit, PolicyParty, Premium, Quote, QuoteBenefit, QuoteEvent,
+                               QuoteMember, RateRevision, VisitCoverage)
 
 TOBACCO_FACTOR_NOTE = "tobacco users pay the tobacco rate from the rate book"
 COUNTIES = {"36061": "New York County (Manhattan), NY", "36047": "Kings County (Brooklyn), NY",
@@ -294,34 +294,46 @@ def _slot(s: Session, provider_party_id: int, start) -> dict:
     return slot[0]
 
 
+def _int(value, what: str) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        raise UseCaseError(f"{what} is missing or not a number", 422) from None
+
+
 def check_coverage(s: Session, req: dict) -> dict:
     """UC-B3: check the insurance details a member gives for a visit, before or while booking.
 
     The member names a CareBridge policy number and their member ID. The visit is covered when the
     policy is ACTIVE on the visit date, the member is a COVERED_MEMBER of it on that date, and their
     coverage includes the benefit for this kind of visit (OFFICE in person, TELE online). In network
-    = the plan's insurer is in the doctor's networks at the slot's facility. In network and covered:
-    the member pays the plan's copay (never more than the fee); otherwise the full fee."""
+    = the plan's insurer is in the doctor's networks at the slot's facility (for an online visit, at
+    any of the doctor's facilities). In network and covered: the member pays the plan's copay, never
+    more than the fee; otherwise the full fee. Nothing is written here: book_visit records the result."""
     policy_number = str(req.get("policy_number") or "").strip().upper()
     member_raw = str(req.get("member_id") or "").strip()
     if not policy_number or not member_raw:
         raise UseCaseError("enter the policy number and the member ID from your insurance card", 422)
     if not member_raw.isdigit():
         raise UseCaseError("the member ID is the number on your insurance card, digits only", 422)
-    member_id, patient = int(member_raw), int(req["patient_party_id"])
-    pid = int(req["provider_party_id"])
+    member_id = int(member_raw)
+    patient = _int(req.get("patient_party_id"), "patient")
+    pid = _int(req.get("provider_party_id"), "doctor")
+    if not req.get("slot_start"):
+        raise UseCaseError("choose a time for the visit first", 422)
+    if member_id != patient:
+        raise UseCaseError("that member ID is not yours - you can only use insurance that covers you", 422)
     slot = _slot(s, pid, req["slot_start"])
     visit_day = slot["start_time"].date()
 
+    # One answer for "no such policy" and "policy does not cover you", so the form cannot be used
+    # to find out which policy numbers exist.
     pol = s.query(Policy).filter_by(policy_number=policy_number).first()
-    if pol is None:
-        raise UseCaseError(f"we could not find policy {policy_number} - check the number on your card", 404)
-    if member_id != patient:
-        raise UseCaseError("that member ID is not yours - you can only use insurance that covers you", 422)
-    pp = s.query(PolicyParty).filter_by(policy_id=pol.policy_id, party_id=member_id,
-                                        party_role="COVERED_MEMBER").first()
+    pp = None if pol is None else s.query(PolicyParty).filter_by(
+        policy_id=pol.policy_id, party_id=member_id, party_role="COVERED_MEMBER").first()
     if pp is None:
-        raise UseCaseError(f"member {member_id} is not covered by policy {policy_number}", 422)
+        raise UseCaseError(f"policy {policy_number} does not cover member {member_id} - "
+                           "check both numbers on your card", 404)
     in_force = (pol.status == "ACTIVE" and _date(pol.effective_date) <= visit_day
                 and (pol.end_date is None or _date(pol.end_date) > visit_day)
                 and _date(pp.role_start_date) <= visit_day
@@ -337,11 +349,13 @@ def check_coverage(s: Session, req: dict) -> dict:
         WHERE policy_id = $1 AND benefit_code = $2 AND policy_party_id = $3
           AND start_date <= $4 AND (end_date IS NULL OR end_date > $4)""",
         [pol.policy_id, benefit_code, pp.policy_party_id, visit_day]))
+    # In person: the fee and network at the slot's facility. Online: the doctor's highest fee, and
+    # in network if the insurer is in network at any of the doctor's facilities.
     doc = s.execute("""
-        SELECT consult_fee, bool_or($3 = ANY(in_network_insurers)) AS in_network
+        SELECT max(consult_fee) AS consult_fee, bool_or($3 = ANY(in_network_insurers)) AS in_network
         FROM ods.mv_provider_directory
         WHERE provider_party_id = $1 AND ($2::bigint IS NULL OR facility_id = $2)
-        GROUP BY consult_fee ORDER BY consult_fee DESC LIMIT 1""",
+        HAVING count(*) > 0""",
         [pid, None if slot["visit_mode"] == "ONLINE" else slot["facility_id"], plan.insurer_party_id])
     if not doc:
         raise UseCaseError("this doctor is not in the CareBridge directory", 404)
@@ -362,6 +376,14 @@ def check_coverage(s: Session, req: dict) -> dict:
             "insurance_saves": fee - pays, "note": note}
 
 
+def coverage_result(cover: dict) -> str:
+    """How the visit's ods.visit_coverage row is marked: ELIGIBLE when covered and in network,
+    NEEDS_REVIEW when covered but out of network, NOT_ELIGIBLE when the plan lacks the benefit."""
+    if cover["covered"]:
+        return "ELIGIBLE" if cover["in_network"] else "NEEDS_REVIEW"
+    return "NOT_ELIGIBLE"
+
+
 def saved_insurance(s: Session, party_id: int) -> list[dict]:
     """The member's active CareBridge policies on which they are a covered member (their insurance cards)."""
     return s.execute("""
@@ -376,19 +398,30 @@ def saved_insurance(s: Session, party_id: int) -> list[dict]:
 
 
 def book_visit(s: Session, req: dict) -> dict:
-    pid, start = int(req["provider_party_id"]), req["slot_start"]
-    slot = [_slot(s, pid, start)]
-    if slot[0]["slot_status"] != "OPEN":
+    """UC-B2: book an open slot, optionally paid through the member's insurance (see check_coverage).
+
+    With insurance, the visit gets its PRIMARY ods.visit_coverage row (the row a claim references)
+    and an ods.appointment_insurance row with the price the member was shown. The coverage is
+    checked before anything is written, and the database checks it again (sql/12)."""
+    pid, patient = _int(req.get("provider_party_id"), "doctor"), _int(req.get("patient_party_id"), "patient")
+    start = req.get("slot_start")
+    if not start:
+        raise UseCaseError("choose a time for the visit first", 422)
+    insurance = req.get("insurance")
+    if insurance is not None and not isinstance(insurance, dict):
+        raise UseCaseError("insurance must give a policy_number and a member_id", 422)
+    slot = _slot(s, pid, start)
+    if slot["slot_status"] != "OPEN":
         raise UseCaseError("that slot was just taken - please pick another", 409)
     cover = None
-    if req.get("insurance"):                         # checked before anything is written
-        cover = check_coverage(s, {**req["insurance"], "provider_party_id": pid, "slot_start": start,
-                                   "patient_party_id": req["patient_party_id"]})
+    if insurance:
+        cover = check_coverage(s, {**insurance, "provider_party_id": pid, "slot_start": start,
+                                   "patient_party_id": patient})
     num = _next_number(s, "W-", "ods.appointment", "appointment_number")
     a = s.add(Appointment(appointment_number=num, provider_party_id=pid, slot_start_time=start,
-                          patient_party_id=int(req["patient_party_id"]), visit_reason=req.get("reason") or "Consultation",
+                          patient_party_id=patient, visit_reason=req.get("reason") or "Consultation",
                           status="BOOKED",
-                          meeting_link=f"https://meet.carebridge.example/{num}" if slot[0]["visit_mode"] == "ONLINE" else None))
+                          meeting_link=f"https://meet.carebridge.example/{num}" if slot["visit_mode"] == "ONLINE" else None))
     try:
         s.flush()                                    # uq_slot_one_active_booking stops double booking
     except DatabaseError as e:
@@ -396,17 +429,15 @@ def book_visit(s: Session, req: dict) -> dict:
             raise UseCaseError("that slot was just taken - please pick another", 409)
         raise
     if cover:
-        # The PRIMARY coverage row is the one a claim for this visit will reference; its foreign
-        # keys re-check that the policy party is a covered member and is the patient.
-        result = ("ELIGIBLE" if cover["covered"] and cover["in_network"]
-                  else "NEEDS_REVIEW" if cover["covered"] else "NOT_ELIGIBLE")
+        # Flushed in order: the price row's foreign key points at the coverage row.
         s.add(VisitCoverage(appointment_number=num, policy_party_id=cover["policy_party_id"],
-                            patient_party_id=int(req["patient_party_id"]), coverage_result=result,
+                            patient_party_id=patient, coverage_result=coverage_result(cover),
                             priority="PRIMARY"))
         s.flush()
         s.add(AppointmentInsurance(appointment_number=num, policy_party_id=cover["policy_party_id"],
                                    benefit_code=cover["benefit_code"], in_network=cover["in_network"],
                                    consult_fee=cover["consult_fee"], member_pays=cover["member_pays"]))
+        s.flush()
     return {"appointment": a.to_dict(), "insurance": cover}
 
 
