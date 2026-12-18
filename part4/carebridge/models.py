@@ -225,6 +225,31 @@ class Appointment(Model):
     rescheduled_from = Column()
     provider = ManyToOne("Person", ("provider_party_id",), ("party_id",))
     claims = OneToMany("Claim", ("appointment_number",), ("appointment_number",))
+    insurance = ManyToOne("AppointmentInsurance", ("appointment_number",), ("appointment_number",))
+
+
+class VisitCoverage(Model):
+    """The policy a visit is billed to (Part II); a claim references this row."""
+    __table__ = "ods.visit_coverage"
+    appointment_number = Column(pk=True)
+    policy_party_id = Column(pk=True)
+    patient_party_id = Column()
+    member_role = Column(db_default=True)
+    coverage_result = Column()
+    checked_at = Column(db_default=True)
+    priority = Column()
+
+
+class AppointmentInsurance(Model):
+    """Which policy pays for a visit and what the member pays (sql/12). No row = self-paid."""
+    __table__ = "ods.appointment_insurance"
+    appointment_number = Column(pk=True)
+    policy_party_id = Column()
+    benefit_code = Column()
+    in_network = Column()
+    consult_fee = Column()
+    member_pays = Column()
+    verified_at = Column(db_default=True)
 
 
 class Claim(Model):

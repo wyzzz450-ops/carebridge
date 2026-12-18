@@ -5,249 +5,361 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CareBridge</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>/* theme and technical-details mode before first paint, so the page does not flash */
+try { const t = localStorage.getItem("cb-theme"); if (t) document.documentElement.dataset.theme = t;
+      if (localStorage.getItem("cb-tech") === "1") document.documentElement.classList.add("tech"); } catch {}</script>
 <style>
-/* VOICE everyday product: a calm, trustworthy insurance quote flow
-   IDEA a pharmacy-style insurance card / receipt that prices itself as you fill the form
-   PICTURE the live quote card: one line per member, the rating factors, the monthly premium large
-   COLOUR white ground, emerald #00a86b lead, pale pink #ffd6e0 support, black ink; night #04140d
-   TYPE Schibsted Grotesk 800 for titles and figures, Schibsted Grotesk 400/500 for text
-   LAYOUT laptop: form column left, sticky quote card right; phone: title, slim sticky total, form, card */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#4b5b53,#9fb8ab);--line:light-dark(#d7e2dc,#1f3a2d);--panel:light-dark(#f4faf7,#0a2117);--em:light-dark(#00a86b,#2fd394);--emd:light-dark(#007a4e,#7fe8bd);--pink:light-dark(#ffd6e0,#4a2430);--pinkink:light-dark(#7a1f3a,#ffc2d2);--warn:#c2410c}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
+/* CareBridge front end. Member screens (quote, doctors, account) and staff screens (claims, insights,
+   pipeline, rates) share one page; "Technical details" shows the SQL and use-case notes for grading. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#eaf5ef);--mute:light-dark(#4b5b53,#a9c2b5);
+ --line:light-dark(#d7e2dc,#24453a);--panel:light-dark(#f4faf7,#0a2117);--tint:light-dark(#e3f5ec,#0e3324);
+ --em:light-dark(#007a4e,#2fd394);--onem:light-dark(#ffffff,#04140d);--hd:light-dark(#00573a,#062a1c);
+ --pink:light-dark(#ffe3ea,#4a2430);--pinkink:light-dark(#7a1f3a,#ffc2d2);--warn:light-dark(#b3420b,#ff9b6b);
+ --amber:light-dark(#8a4b00,#ffc46b);--blue:light-dark(#1d4ed8,#9dbbff);--gold:#1d4ed8;--bronze:#56c596}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
-.top{background:var(--em);color:#fff;padding:22px max(5vw,16px) 26px}
-.top h1{margin:0;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
-.top p{margin:8px 0 0;max-width:64ch;color:#eafff6}
-.wrap{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 48px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
-section.p{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:16px;background:var(--bg)}
-section.p h2{margin:0 0 4px;font-size:21px;font-weight:800;letter-spacing:-.01em}
-.hint{margin:0 0 14px;color:var(--mute);font-size:14.5px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.plan{border:2px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;background:var(--panel);text-align:left;font:inherit;color:inherit}
-.plan[aria-pressed=true]{border-color:var(--em);box-shadow:inset 0 0 0 1px var(--em)}
-.plan b{display:block;font-size:18px}
-.plan small{color:var(--mute)}
-.plan ul{margin:8px 0 0;padding-left:18px;font-size:14.5px}
-.row{display:grid;grid-template-columns:minmax(0,1.3fr) 90px minmax(0,1fr) 44px;gap:10px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
-select,input[type=number],input[type=date]{width:100%;height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:0 10px}
-.chk{display:flex;align-items:center;gap:8px;height:44px;font-size:15px;color:var(--ink);margin:0}
-.chk input{width:20px;height:20px;accent-color:var(--em)}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--em)}
 button{font:inherit}
-.btn{height:44px;border-radius:10px;padding:0 18px;border:1px solid var(--em);background:var(--em);color:#fff;font-weight:700;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--emd)}
+h1{margin:0;font-size:clamp(30px,4vw,42px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+h2{margin:0;font-size:21px;font-weight:800}
+h3{margin:0 0 8px;font-size:17px}
+.lead{margin:6px 0 20px;color:var(--mute);max-width:68ch}
+.hint{margin:4px 0 12px;color:var(--mute);font-size:15px}
+.mini{font-size:13.5px;color:var(--mute)}
+.nw{white-space:nowrap}
+.r{text-align:right}
+
+/* technical details: hidden unless the toggle is on */
+.tech-only{display:none!important}
+html.tech .tech-only{display:block!important}
+html.tech span.tech-only,html.tech code.tech-only{display:inline!important}
+.techline{margin:6px 0 0;font:12.5px/1.45 ui-monospace,Consolas,monospace;color:var(--mute)}
+
+/* header */
+.top{background:var(--hd);color:#fff;padding:10px max(4vw,16px)}
+.top .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}
+.logo{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-weight:800;font-size:22px;letter-spacing:-.01em}
+.navs{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.navs nav{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.navs nav+nav{padding-left:16px;border-left:1px solid rgba(255,255,255,.3)}
+.grp{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9fe3c4;margin-right:6px}
+.nl{color:#e6fff4;text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:8px;min-height:44px;display:inline-flex;align-items:center}
+.nl:hover{background:rgba(255,255,255,.14)}
+.nl[aria-current=page]{background:#fff;color:#00573a}
+.tools{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.who{font-size:14px;color:#d4f5e6}
+.hb{font-size:14px;font-weight:600;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:8px;min-height:44px;padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.hb[aria-pressed=true]{background:#fff;color:#00573a}
+.hb svg{flex:none}
+#menuBtn{display:none}
+.nl:focus-visible,.hb:focus-visible,.logo:focus-visible{outline:3px solid #7fe8bd;outline-offset:2px}
+.statusbar{background:#0b0f0d;color:#eaf5ef;padding:6px max(4vw,16px);font:13px/1.4 ui-monospace,Consolas,monospace}
+.statusbar b{color:#2fd394}
+@media(max-width:760px){
+ .top .in{gap:8px}.logo{font-size:20px}
+ #menuBtn{display:inline-flex}.who,.hb .lbl{display:none}
+ .navs{display:none;order:3;flex-basis:100%;flex-direction:column;align-items:stretch;padding:8px 0}
+ .top.open .navs{display:flex}
+ .navs nav{flex-direction:column;align-items:stretch}.navs nav+nav{padding-left:0;border-left:0;border-top:1px solid rgba(255,255,255,.3);padding-top:8px}
+ .grp{margin:4px 0}.nl{min-height:48px}}
+
+/* layout */
+.band{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 56px}
+.view[hidden],form[hidden],.filters[hidden]{display:none}
+#acct > .grid2:nth-of-type(2){grid-template-columns:1fr}
+.box{border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;background:var(--bg);min-width:0}
+.box>h2{margin-bottom:12px}.box>h2+.hint{margin-top:-8px}
+.panel{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.kh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:end}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}
+.scroll{overflow-x:auto;max-width:100%}
+.box,.grid2>*,.two>*{min-width:0}
+
+/* controls */
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+input[type=text],input[type=number],input[type=date],input[type=password],input[type=datetime-local],select,textarea{width:100%;min-height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:9px;padding:0 10px}
+textarea{padding:8px 10px;min-height:90px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);margin:0;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--em)}
+.btn{min-height:44px;border-radius:10px;padding:0 18px;border:1px solid var(--em);background:var(--em);color:var(--onem);font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--em)}
 .btn.no{background:transparent;color:var(--pinkink);border-color:var(--pinkink)}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.btn:focus-visible,.plan:focus-visible,.x:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
-.x{width:44px;height:44px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--mute);cursor:pointer;font-size:20px}
-.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btn.sm{min-height:36px;padding:0 12px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.slot{border-color:var(--em);color:var(--em);font-weight:700}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);cursor:pointer;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:is(.btn,.chip,.seg button,input,select,textarea,.plan,summary):focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
 .err{color:var(--warn);font-size:14.5px;margin:8px 0 0}
-.area{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.note{background:var(--pink);color:var(--pinkink);border-radius:10px;padding:10px 12px;font-size:14.5px;margin-top:12px}
-.note b{color:inherit}
+.err[hidden]{display:none}
+
+/* messages */
+.ok,.done,.note,.ask,.askno{border-radius:12px;padding:14px 16px;margin-top:12px;font-size:15px}
+.ok{background:var(--panel);border:1px solid var(--em)}
+.done{background:var(--em);color:var(--onem)}
+.done b.t{display:block;font-size:19px}
+.done .btn{background:var(--onem);color:var(--em);border-color:var(--onem)}
+.done a{color:inherit}
+.note{background:var(--pink);color:var(--pinkink)}
+.ask{border:2px solid var(--em);background:var(--tint)}
+.askno{border:2px solid var(--pinkink);background:var(--pink);color:var(--pinkink)}
+.ask b,.askno b{font-size:17px}.ask p,.askno p{margin:4px 0 0}
+.empty{border:1px dashed var(--mute);border-radius:14px;padding:20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;background:var(--panel);margin-bottom:16px}
+.empty h2{font-size:19px}.empty p{margin:4px 0 0;color:var(--mute);max-width:70ch}
+
+/* status badges: a symbol as well as a colour */
+.pill{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap;display:inline-block;border:1px solid transparent}
+.pill.good{background:var(--em);color:var(--onem)}
+.pill.wait{border-color:var(--amber);color:var(--amber)}
+.pill.warn{background:var(--amber);color:#fff}
+.pill.bad{background:var(--warn);color:#fff}
+.pill.info{background:var(--blue);color:var(--bg)}
+.pill.off{background:var(--panel);color:var(--mute);border-color:var(--line)}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--mute);padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+th.r,td.r{text-align:right}
+tbody th{font-size:15px;color:var(--ink);font-weight:600;border-bottom:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(45%,170px),1fr));gap:12px;margin:20px 0}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--panel)}
+.kpi b{display:block;font-size:clamp(24px,3vw,30px);font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+.kpi span{color:var(--mute);font-size:14px}
+
+/* quote */
+.qsteps{list-style:none;margin:0 0 24px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.qsteps li{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;border:1px solid var(--line);font-weight:600;font-size:15px}
+.qsteps li i{font-style:normal;width:28px;height:28px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;background:var(--panel);color:var(--ink)}
+.qsteps li.ok i{background:var(--em);color:var(--onem)}
+.qsteps li.cur{background:var(--ink);color:var(--bg)}.qsteps li.cur i{background:var(--bg);color:var(--ink)}
+.qwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:28px;align-items:start}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+.plan{border:2px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;background:var(--panel);text-align:left;color:inherit}
+.plan[aria-pressed=true]{border-color:var(--em);background:var(--tint)}
+.plan .ph{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.plan b{font-size:18px}.plan ul{margin:8px 0 0;padding-left:18px;font-size:14.5px;color:var(--mute)}
+.mrow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px 120px auto auto;gap:8px 12px;align-items:end;padding:12px 0;border-top:1px solid var(--line)}
+.mrow2:first-child{border-top:0}
+.mrow2 .me{grid-column:span 3;align-self:center}
+@media(max-width:800px){.mrow2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mrow2 .me{grid-column:span 2}}
 .card{position:sticky;top:16px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
 .card .hd{background:var(--ink);color:var(--bg);padding:14px 18px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
 .card .hd b{font-size:17px}
-.pill{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--em);color:#fff;white-space:nowrap}
-.pill.DECLINED,.pill.EXPIRED{background:var(--pinkink);color:var(--bg)}
-.pill.DRAFT{background:var(--mute)}
-.card .bd{padding:16px 18px}
-.total{font-size:clamp(40px,5vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.card .hd .pill{background:var(--bg);color:var(--ink)}
+.card .bd{padding:18px}
+.total{font-size:clamp(40px,5vw,52px);font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap}
 .total small{font-size:17px;font-weight:500;color:var(--mute);letter-spacing:0}
-.meta{color:var(--mute);font-size:14px;margin:6px 0 12px}
-table{width:100%;border-collapse:collapse;font-size:14.5px}
-th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line)}
-td{padding:7px 4px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.f{font-size:13.5px;color:var(--mute);margin:10px 0 0}
+.meta{color:var(--mute);font-size:14px;margin:8px 0 14px}
 .log{margin:0;padding:0;list-style:none;font-size:14px}
 .log li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
-.log li span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
-.log li span:last-child{color:var(--mute);white-space:nowrap}
-.sql{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto;white-space:pre;max-height:240px}
-.done{background:var(--em);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
-.done b{font-size:22px;display:block}
-details{margin-top:12px}
-summary{cursor:pointer;font-weight:700;min-height:32px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
-.tabs a{color:#fff;text-decoration:none;font-weight:700;padding:9px 14px;border-radius:99px;border:1px solid rgba(255,255,255,.55);min-height:44px;display:inline-flex;align-items:center}
-.tabs a[aria-current=page]{background:#fff;color:#00704a;border-color:#fff}
-.tabs a:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;margin-bottom:6px}
-.doc{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-.doc b{font-size:17px}
-.doc small{color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{min-height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--em);background:var(--panel);color:var(--emd);font-weight:700;cursor:pointer;white-space:nowrap}
-.chip[aria-pressed=true]{background:var(--em);color:#fff}
-.chip:focus-visible{outline:3px solid color-mix(in srgb,var(--em) 60%,transparent);outline-offset:2px}
-.band{max-width:1240px;margin:0 auto;padding:24px max(5vw,16px) 40px}
-h2.big{font-size:clamp(24px,3vw,34px);line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-wrap:balance}
-h3{margin:0 0 10px;font-size:18px}
-.kh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
-.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-weight:600}
-.seg button.on{background:var(--ink);color:var(--bg)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin:14px 0}
-.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
-.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
-.kpi span{color:var(--mute);font-size:14px}
-.chartp{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin-bottom:10px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.brow{display:grid;grid-template-columns:4.5em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:5px 0;font-size:14px}
-.brow .n{text-align:right;font-variant-numeric:tabular-nums}
-.sbar{display:flex;height:22px;border-radius:5px;overflow:hidden;background:var(--panel)}
-.sbar span{height:100%}
-.segs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin:16px 0}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}
+.qbar{display:none}
+@media(max-width:900px){.qwrap{grid-template-columns:minmax(0,1fr)}.card{position:static}
+ .qbar:not([hidden]){display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px max(4vw,16px)}
+ .qbar b{font-size:20px;white-space:nowrap}}
+
+/* doctors */
+.dbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 6px}
+.dbar p{margin:0;font-weight:600}
+.dbar .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dbar select{width:auto}
+.sep{width:1px;height:28px;background:var(--line);margin:0 4px}
+.docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:12px;margin-top:10px}
+.doc{border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.doc .dh{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.doc h3{margin:0;font-size:18px}
+.badges,.slots{display:flex;flex-wrap:wrap;gap:6px}
+.badge{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;border:1px solid currentColor}
+.badge.in{color:var(--em)}.badge.out{color:var(--warn)}.badge.onl{color:var(--blue)}
+.bookp h2{font-size:19px}
+.payw{border:0;margin:6px 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:4px 22px}
+.payw legend{font-weight:700;padding:0;margin-bottom:2px;color:var(--ink)}
+.covl{margin:6px 0 0;padding:0;list-style:none;font-size:14.5px}
+.covp{margin:6px 0 0}
+#insF[hidden]{display:none}
+
+/* account */
+dl.prof{display:grid;grid-template-columns:8em minmax(0,1fr);gap:8px 12px;margin:0}
+dl.prof dt{color:var(--mute)}dl.prof dd{margin:0}
+.scale{display:flex;gap:4px;margin:14px 0 6px}
+.scale span{flex:1;height:10px;border-radius:5px}
+.scale span.on{outline:3px solid var(--ink);outline-offset:2px}
+.scalel{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tl li:last-child{border-bottom:0}
+.tl time{color:var(--mute);white-space:nowrap}
+.tl details{margin:2px 0 0}.tl summary{min-height:32px;font-size:14px;color:var(--em);font-weight:600}
+
+/* charts */
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:10px 0 14px;font-size:14px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.crow .plot{position:relative;height:22px;border-left:1px solid var(--mute)}
+.crow .plot.ax{height:18px;border-left:0;font-size:12.5px;color:var(--mute)}
+.crow .grid{position:absolute;top:-3px;bottom:-3px;border-left:1px dashed var(--line)}
+.crow .bars{position:absolute;inset:0;display:flex}
+.crow .bars span{height:100%}
+.crow .tk{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.crow.partial .bars{opacity:.45}
+.stack{display:flex;height:28px;border-radius:8px;overflow:hidden;margin:16px 0 8px;gap:2px}
+.hbar{display:grid;grid-template-columns:3em minmax(0,1fr) 5.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hbar .t{height:14px;border-radius:4px;background:var(--panel);overflow:hidden;display:block}
+.hbar .t span{display:block;height:100%}
+.sbar{display:flex;align-items:center;gap:8px}
+.sbar span.t{flex:1;max-width:120px;height:8px;border-radius:4px;background:var(--panel);overflow:hidden}
+.sbar span.t span{display:block;height:100%;background:var(--warn)}
+.segs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-bottom:16px}
 .sg{border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.sg.mine{border:2px solid var(--em)}
-.sg h3{margin:0 0 2px}
-.sg .lab{color:var(--mute);font-size:14px;margin:0 0 10px;min-height:2.6em}
+.sg .lab{color:var(--mute);font-size:14px;margin:0 0 10px}
 .mrow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:14px;margin:4px 0}
 .mrow .tr{height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
 .mrow .tr span{display:block;height:100%;background:var(--em)}
-.mrow .v{text-align:right;font-variant-numeric:tabular-nums}
-.who{margin-top:10px;font-size:14px}
-.tag{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pink);color:var(--pinkink);white-space:nowrap}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
-.two .p{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.bl:empty{display:none}
-.bl{border-top:1px solid var(--line)}
-.bl h4{margin:0 0 6px;font-size:15px}
-.bl li{font-size:14px;padding:4px 0;list-style:none}
-.bl ul{margin:0;padding:0}
-.acct{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:14px 0 16px}
-.acct .p,.prof{border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.prof dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:6px 10px;margin:0;font-size:15px}
-.prof dt{color:var(--mute)}
-.prof dd{margin:0}
-.tl{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}
-.tl li{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14.5px}
-.tl time{color:var(--mute);font-variant-numeric:tabular-nums}
-.tl .new{font-weight:600}
-.tl .k{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;margin-right:6px;background:var(--panel);color:var(--emd);border:1px solid var(--line)}
-.st{font-size:12.5px;font-weight:700;white-space:nowrap}
-@media(max-width:800px){.acct{grid-template-columns:minmax(0,1fr)}}
-.bar{display:none}
-.foot{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 40px;color:var(--mute);font-size:14px}
-@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.card{position:static}.bar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;align-items:center;gap:10px;background:var(--ink);color:var(--bg);padding:10px max(5vw,16px);font-weight:700}}
-@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 80px;}.row .tb{grid-column:1}.row .x{grid-column:2;justify-self:end}.area{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:no-preference){.total{transition:color .3s}.flash{color:var(--em)}}
-/* Part IV additions */
-.top .sub{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:14px;color:#eafff6}
-.top .sub b{color:#fff}
-.view[hidden],[hidden]{display:none !important}
-.statusbar{background:var(--ink);color:var(--bg);padding:6px max(5vw,16px);font:13px/1.4 ui-monospace,Consolas,monospace}
-.statusbar b{color:var(--em)}
-.kpi span.pill{color:#fff;font-size:12.5px}
-.ok{background:var(--panel);border:1px solid var(--em);border-radius:10px;padding:10px 12px;margin-top:12px;font-size:14.5px}
-.pill.VALIDATED{background:#2563eb}.pill.APPROVED,.pill.SUCCEEDED,.pill.ACTIVE,.pill.CONVERTED,.pill.COMPLETED{background:var(--em)}
-.pill.RETIRED,.pill.NO_CHANGE,.pill.CANCELLED{background:var(--mute)}.pill.FAILED,.pill.QUARANTINED{background:var(--warn)}
-.pill.RUNNING,.pill.BOOKED,.pill.PRESENTED{background:#b45309}
-.pill.HIGH{background:var(--warn)}.pill.MODERATE{background:#b45309}.pill.LOW{background:var(--em)}
-.slots{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-.mini{font-size:13px;color:var(--mute)}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
-.box{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:16px;background:var(--bg)}
-.box h3{margin:0 0 8px}
-textarea{width:100%;min-height:90px;font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:8px 10px}
-input[type=text],input[type=number]{width:100%;height:44px;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid color-mix(in srgb,var(--ink) 30%,transparent);border-radius:9px;padding:0 10px}
-.mrow2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 150px 90px 110px 44px;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
-.mrow2:first-child{border-top:0}
-@media(max-width:800px){.mrow2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-.steps{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
-.steps li{margin:2px 0}
+.approve{border:2px solid var(--blue);border-radius:14px;padding:20px;margin-bottom:16px}
+.approve .hh{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .code{font:12.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:260px;overflow:auto}
-.hbar{display:grid;grid-template-columns:5.2em minmax(0,1fr) 6.5em;gap:8px;align-items:center;font-size:13.5px;margin:3px 0}
-.hbar .t{height:16px;background:var(--panel);border-radius:4px;overflow:hidden;display:flex}
-.hbar .t span{height:100%}
-.hbar .n{text-align:right;font-variant-numeric:tabular-nums}
+.steps{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:var(--mute)}
 mark{background:var(--pink);color:var(--pinkink);border-radius:3px;padding:0 2px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header class="top">
-<h1>CareBridge</h1>
-<p>Health insurance and care booking, running live on the CareBridge database. Sign in as a patient, doctor, clinic staff, insurance billing staff or administrator: each role has its own dashboard, and the server checks the role on every request.</p>
-<div class="sub" id="who"></div>
-<nav class="tabs" aria-label="Modules" id="tabs"></nav>
+<header class="top" id="top">
+<div class="in">
+ <a class="logo" href="#quote"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="2" y="2" width="28" height="28" rx="8" stroke="#7fe8bd"/><path d="M8 20c3-6 13-6 16 0"/><path d="M16 9v6M13 12h6"/></svg>CareBridge</a>
+ <div class="navs" id="navs"></div>
+ <div class="tools">
+  <span class="who" id="who"></span>
+  <button class="hb" type="button" id="techBtn" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></svg><span class="lbl">Technical details</span></button>
+  <button class="hb" type="button" id="themeBtn" aria-label="Switch to dark mode"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  <button class="hb" type="button" id="menuBtn" aria-expanded="false" aria-controls="navs" aria-label="Menu"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+ </div>
+</div>
 </header>
-<div class="statusbar" id="sb" role="status">connecting...</div>
+<div class="statusbar tech-only" id="sb" role="status">connecting...</div>
 
+<!-- ============================================================ member: quote -->
 <section class="view" id="v-quote" hidden>
-<main class="wrap">
+<div class="qbar" id="qbar" hidden><span id="qbarPlan"></span><b id="qbarTotal"></b></div>
+<main class="band">
+<h1>Get a quote</h1>
+<p class="lead">Pick a plan, tell us who is covered and where you live, then get your monthly price.</p>
+<ol class="qsteps" id="qsteps" aria-label="Quote steps"></ol>
+<div class="qwrap">
 <div>
-<section class="p"><h2>Choose a plan</h2><p class="hint">UC-Q1. Plans and benefits from ods.insurance_plan / ods.insurance_benefit.</p><div class="plans" id="plans"></div></section>
-<section class="p"><h2>Who is covered</h2><p class="hint">UC-Q2. Exactly one applicant. New people are created as parties in the same transaction as the quote.</p>
+<section class="box"><h2>1. Choose a plan</h2><p class="techline tech-only">UC-Q1 · ods.insurance_plan / ods.insurance_benefit</p><div class="plans" id="plans"></div></section>
+<section class="box"><h2>2. Who is covered</h2><p class="hint">One applicant per quote. Add a spouse or children if they should be covered too.</p>
+<p class="techline tech-only">UC-Q2 · new people are created as parties in the same transaction as the quote</p>
 <div id="members"></div>
-<div class="acts"><button class="btn ghost" id="addM" type="button">Add a family member</button><button class="btn ghost" id="newApp" type="button">Quote for someone new</button></div></section>
-<section class="p"><h2>Where and when</h2><p class="hint">UC-Q3. The county decides the rating area; the start date decides which rate revision applies.</p>
-<div class="area"><div><label for="county">County</label><select id="county"></select></div><div><label for="start">Coverage starts</label><input type="date" id="start"></div></div>
+<div class="acts"><button class="btn ghost" id="addM" type="button">+ Add a family member</button><button class="btn ghost" id="newApp" type="button">Quote for someone new</button></div></section>
+<section class="box"><h2>3. Where and when</h2><p class="hint">Your county sets your rating area. The start date sets which rates apply.</p>
+<div class="filters"><div><label for="county">County</label><select id="county"></select></div><div><label for="start">Coverage starts</label><input type="date" id="start"></div></div>
+<p class="techline tech-only">UC-Q3 · county → rating area; start date → rate revision in force (ods.rate_for)</p>
 <div class="acts"><button class="btn" id="price" type="button">Get my price</button></div><p class="err" id="qErr" hidden></p></section>
-<section class="p"><h2>Review and decide</h2><div id="decide"><p class="hint">Get a price first.</p></div></section>
+<section class="box"><h2>4. Review and decide</h2><div id="decide"><p class="hint">Get your price first.</p></div></section>
 </div>
 <aside class="card" aria-live="polite">
-<div class="hd"><b id="qno">Quote</b><span class="pill DRAFT" id="status">DRAFT</span></div>
-<div class="bd"><div class="total" id="total">-</div><div class="meta" id="meta"></div>
-<table><thead><tr><th>Member</th><th>Age</th><th class="n">Tobacco</th><th class="n">Per month</th></tr></thead><tbody id="lines"></tbody></table>
-<details open><summary>Workflow (ods.quote_event)</summary><ul class="log" id="log"></ul></details></div>
+<div class="hd"><b id="qno">Your quote</b><span class="pill" id="status">Not priced yet</span></div>
+<div class="bd"><div class="total" id="total">-</div><div class="meta" id="meta">Fill in the steps and press Get my price.</div>
+<table><thead><tr><th scope="col">Who</th><th scope="col">Age</th><th scope="col" class="r">Per month</th></tr></thead><tbody id="lines"></tbody></table>
+<details><summary>How this price is set</summary><p class="mini">Each person is priced from the plan's rate card for their age band and tobacco use, in your county's rating area, using the rates in force on your start date. Your health is never used.</p></details>
+<details class="tech-only"><summary>Workflow (ods.quote_event)</summary><ul class="log" id="log"></ul></details></div>
 </aside>
+</div>
 </main>
 </section>
 
-<section class="view" id="v-doctors" hidden>
-<div class="band">
-<h2 class="big">Find care</h2><p class="hint">UC-B1, UC-C1. Search doctors with open slots, or hospitals and clinics; open a profile to see fees, networks and availability. Booking needs a patient sign-in; a partial unique index makes double booking impossible.</p>
-<div class="acts" role="group" aria-label="Search for"><button class="plan" style="padding:8px 14px" id="modeDoc" aria-pressed="true" type="button"><b>Doctors</b></button><button class="plan" style="padding:8px 14px" id="modeFac" aria-pressed="false" type="button"><b>Hospitals &amp; clinics</b></button></div>
-<div class="filters" id="docFilters"><div><label for="spec">Specialty</label><select id="spec"></select></div><div><label for="dcounty">County</label><select id="dcounty"></select></div>
-<div><label for="dday">Day</label><input type="date" id="dday"></div><div><label for="vtype">Visit type</label><select id="vtype"></select></div><div><label for="reason">Reason (optional)</label><input type="text" id="reason" placeholder="e.g. blood sugar results"></div>
-<div><button class="btn" id="find" type="button">Search doctors</button></div></div>
-<div class="filters" id="facFilters" hidden><div><label for="fq">Name</label><input type="text" id="fq" placeholder="hospital or clinic name"></div><div><label for="ftype">Type</label><select id="ftype"><option value="">Hospitals and clinics</option><option value="HOSPITAL">Hospitals</option><option value="CLINIC">Clinics</option></select></div>
-<div><label for="fcounty">County</label><select id="fcounty"></select></div><div><label for="fspec">Has specialty</label><select id="fspec"></select></div>
-<div><button class="btn" id="ffind" type="button">Search hospitals &amp; clinics</button></div></div>
-<div id="booked"></div><div id="docs"></div>
-</div>
-</section>
+<!-- ============================================================ member: doctors -->
+<section class="view" id="v-doctors" hidden><main class="band">
+<h1>Find care</h1>
+<p class="lead">Search CareBridge doctors near you and book an open time, or look up hospitals and clinics. Choose a consultation, follow-up, check-up or second opinion; pay with your insurance or pay the fee yourself.</p>
+<div class="seg" role="group" aria-label="Search for" style="margin-bottom:12px"><button class="chip" type="button" id="modeDoc" aria-pressed="true">Doctors</button><button class="chip" type="button" id="modeFac" aria-pressed="false">Hospitals &amp; clinics</button></div>
+<p class="techline tech-only">UC-B1–B3 · ods.mv_provider_directory + ods.v_slot_status · a partial unique index stops double booking · insurance checked against the policy (ods.visit_coverage, ods.appointment_insurance)</p>
+<form class="panel filters" id="dform">
+<div><label for="spec">Specialty</label><select id="spec"></select></div><div><label for="dcounty">County</label><select id="dcounty"></select></div>
+<div><label for="dday">Day</label><input type="date" id="dday"></div><div><label for="vtype">Type of visit</label><select id="vtype"></select></div><div><label for="reason">Reason (optional)</label><input type="text" id="reason" placeholder="For example, blood sugar results"></div>
+<div><button class="btn" id="find" type="submit" style="width:100%">Search</button></div></form>
+<form class="panel filters" id="fform" hidden>
+<div><label for="fq">Name</label><input type="text" id="fq" placeholder="Hospital or clinic name"></div><div><label for="ftype">Type</label><select id="ftype"><option value="">Hospitals and clinics</option><option value="HOSPITAL">Hospitals</option><option value="CLINIC">Clinics</option></select></div>
+<div><label for="fcounty">County</label><select id="fcounty"></select></div><div><label for="fspec">Has a doctor in</label><select id="fspec"></select></div>
+<div><button class="btn" id="ffind" type="submit" style="width:100%">Search</button></div></form>
+<div class="dbar" id="dbar" hidden><p id="dsum"></p>
+<div class="ctl"><button class="chip" type="button" id="fInn" aria-pressed="false">In network only</button><button class="chip" type="button" id="fOnl" aria-pressed="false">Offers online visits</button>
+<span class="sep" aria-hidden="true"></span><span class="nw" style="display:inline-flex;gap:8px;align-items:center"><label for="dsort" style="margin:0">Sort</label><select id="dsort"><option value="soon">Earliest time</option><option value="fee">Lowest fee</option></select></span></div></div>
+<div id="booked"></div>
+<div class="docs" id="docs"></div>
+<div class="acts" style="justify-content:center"><button class="btn ghost" type="button" id="dmore" hidden></button></div>
+<details id="dnone" hidden><summary id="dnoneS"></summary><ul class="mini" id="dnoneL"></ul></details>
+</main></section>
 
-<section class="view" id="v-provider" hidden><div class="band" id="provBox"></div></section>
-<section class="view" id="v-facility" hidden><div class="band" id="facBox"></div></section>
-<section class="view" id="v-login" hidden><div class="band"><h2 class="big">Sign in</h2><p class="hint">UC-A1. Passwords are checked against bcrypt hashes inside PostgreSQL (pgcrypto); every attempt is logged in ods.app_login. Demo accounts (synthetic people), password <b>carebridge</b>:</p>
-<div class="slots" id="demoUsers"></div>
-<div class="filters" style="max-width:640px"><div><label for="lu">Username</label><input type="text" id="lu" autocomplete="username"></div><div><label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" style="width:100%;height:44px;font:inherit;border:1px solid #bbb;border-radius:9px;padding:0 10px"></div>
-<div><button class="btn" id="lBtn" type="button">Sign in</button></div></div><p class="err" id="lErr" hidden></p></div></section>
-<section class="view" id="v-doctor" hidden><div class="band" id="docBox"></div></section>
-<section class="view" id="v-clinic" hidden><div class="band" id="clinicBox"></div></section>
-<section class="view" id="v-billing" hidden><div class="band" id="billBox"></div></section>
-<section class="view" id="v-users" hidden><div class="band"><h2 class="big">Users and roles</h2><p class="hint">ods.app_user: one account per person and role; sign-ins from ods.app_login.</p><div class="box" id="usersBox"></div></div></section>
+<!-- ============================================================ sign in, profiles, role dashboards -->
+<section class="view" id="v-login" hidden><main class="band"><h1>Sign in</h1>
+<p class="lead">Sign in as a patient, doctor, clinic staff, insurance billing staff or administrator. Each role has its own dashboard.</p>
+<p class="techline tech-only">UC-A1 · passwords checked against bcrypt hashes inside PostgreSQL (pgcrypto) · every attempt logged in ods.app_login</p>
+<section class="box" style="max-width:720px"><p class="hint">Demo accounts (synthetic people), password <b>carebridge</b>:</p><div class="slots" id="demoUsers" style="margin-bottom:14px"></div>
+<form class="filters" id="lform"><div><label for="lu">Username</label><input type="text" id="lu" autocomplete="username"></div><div><label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password"></div>
+<div><button class="btn" type="submit" style="width:100%">Sign in</button></div></form><p class="err" id="lErr" hidden></p></section></main></section>
+<section class="view" id="v-provider" hidden><main class="band" id="provBox"></main></section>
+<section class="view" id="v-facility" hidden><main class="band" id="facBox"></main></section>
+<section class="view" id="v-doctor" hidden><main class="band" id="docBox"></main></section>
+<section class="view" id="v-clinic" hidden><main class="band" id="clinicBox"></main></section>
+<section class="view" id="v-billing" hidden><main class="band" id="billBox"></main></section>
+<section class="view" id="v-users" hidden><main class="band"><h1>Users and roles</h1><p class="lead">Who can sign in, with which role, and when they last did.</p>
+<p class="techline tech-only">UC-D4 · ods.app_user, ods.app_login</p><section class="box" id="usersBox"></section></main></section>
 
-<section class="view" id="v-account" hidden><div class="band"><h2 class="big">My dashboard</h2><p class="hint">UC-M1-M3. Policies, visits (reschedule or cancel), claims, quotes, your health data and consent. One page, 12 SQL statements: the ORM loads related rows in batches (selectin).</p><div id="acct"></div></div></section>
+<!-- ============================================================ member: account -->
+<section class="view" id="v-account" hidden><main class="band"><h1>My account</h1>
+<p class="lead">Your plan, your visits and the health information we hold about you.</p>
+<p class="techline tech-only">UC-M1–M3 · one page, about 12 SQL statements: the ORM loads related rows in batches (selectin), not one query per row</p>
+<div id="acct"></div></main></section>
 
-<section class="view" id="v-claims" hidden><div class="band"><h2 class="big">Claims dashboard</h2><p class="hint">Approved claim cost per month and plan, from the materialized view ods.mv_claim_month (one query).</p>
-<div class="kpis" id="claimKpis"></div><div class="chartp" id="claimsChart"></div></div></section>
+<!-- ============================================================ staff: claims -->
+<section class="view" id="v-claims" hidden><main class="band">
+<div class="kh"><div><h1>Claims</h1><p class="lead" style="margin-bottom:0" id="clead">Claims received and the approved cost each month.</p></div>
+<div class="seg" role="group" aria-label="Plan" id="cplan"></div></div>
+<div class="kpis" id="claimKpis"></div>
+<section class="box"><div class="kh"><h2>Approved claim cost by month</h2><span class="mini" id="ctotal"></span></div>
+<div class="legend" id="clegend"></div><div id="claimsChart"></div><p class="mini" id="cnote"></p>
+<p class="techline tech-only">ods.mv_claim_month · 1 query · refreshed by ods.refresh_materialized_views()</p></section>
+</main></section>
 
-<section class="view" id="v-insights" hidden><div class="band"><h2 class="big">Insights</h2>
-<p class="hint">County health segments from the approved COUNTY-SEG model (CDC PLACES), and member diabetes-risk bands from the approved T2D-LIFESTYLE model. Only approved models are shown.</p>
-<div class="segs" id="segs"></div>
-<h3>Member risk bands</h3><div class="kpis" id="bands"></div>
-<div class="box"><h3>Prevention outreach list (staff only, consented members, HIGH band)</h3><p class="hint">For offering the prevention programme only. Never for pricing, underwriting or claims.</p>
-<table><thead><tr><th>Member</th><th>Name</th><th class="n">Score</th><th>Inputs used</th></tr></thead><tbody id="outreach"></tbody></table></div>
-</div></section>
+<!-- ============================================================ staff: insights -->
+<section class="view" id="v-insights" hidden><main class="band"><h1>Insights</h1>
+<p class="lead">What the approved models say about our members and the counties they live in. Only approved models appear here.</p>
+<div id="segs"></div>
+<section class="box"><div class="kh"><h2>Member diabetes risk</h2><span class="mini" id="bmodel"></span></div><div id="bands"></div></section>
+<section class="box"><h2>Prevention outreach list</h2><p class="hint">High-risk members who gave analytics consent. For offering the prevention programme only, never for pricing, underwriting or claims.</p>
+<div class="scroll"><table style="min-width:560px"><thead><tr><th scope="col">Member</th><th scope="col">Risk score</th><th scope="col">Based on</th></tr></thead><tbody id="outreach"></tbody></table></div>
+<div class="acts" style="justify-content:space-between"><span class="mini" id="opage"></span><span class="acts" style="margin:0"><button class="btn ghost sm" type="button" id="oprev">Previous</button><button class="btn ghost sm" type="button" id="onext">Next</button></span></div>
+<p class="techline tech-only">insight.v_latest_risk JOIN ods.data_use_consent (ANALYTICS, not revoked) · band = HIGH</p></section>
+</main></section>
 
-<section class="view" id="v-pipeline" hidden><div class="band">
-<div class="kh"><div><h2 class="big">Data pipeline and model registry</h2><p class="hint">UC-P1-P4. Files landing in the lake are ingested, notes are read by NLP, models retrain when their data change, and a named person approves a model before it may score anyone.</p></div>
-<div><button class="btn" id="runBtn">Run pipeline now</button><p class="mini" id="pMsg"></p></div></div>
+<!-- ============================================================ staff: pipeline -->
+<section class="view" id="v-pipeline" hidden><main class="band">
+<div class="kh"><div><h1>Pipeline &amp; models</h1><p class="lead" style="margin-bottom:0">New files in the data lake are read, models retrain when their data change, and a named person approves a model before it scores anyone.</p></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><button class="btn" id="runBtn" type="button">Run pipeline now</button><span class="mini" id="pMsg" role="status"></span></div></div>
 <div class="kpis" id="pkpis"></div>
-<div class="box"><h3>Runs (insight.pipeline_run)</h3><table><thead><tr><th>Run</th><th>Trigger</th><th>Started</th><th>Status</th><th>What happened</th></tr></thead><tbody id="runs"></tbody></table></div>
-<div class="box"><h3>Models (insight.model_registry + model_version_info)</h3><div id="models"></div></div>
+<div id="approvals"></div>
+<section class="box"><h2>Recent runs</h2><div class="scroll"><table style="min-width:640px"><thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col">Result</th><th scope="col">What happened</th></tr></thead><tbody id="runs"></tbody></table></div></section>
+<section class="box"><h2>Models</h2><div class="scroll"><table style="min-width:640px"><thead><tr><th scope="col">Model</th><th scope="col">Method and quality</th><th scope="col">Status</th><th scope="col">Note</th></tr></thead><tbody id="models"></tbody></table></div></section>
 <div class="grid2">
-<div class="box"><h3>Lake catalog (lake.data_asset)</h3><table><thead><tr><th>Source</th><th>Zone</th><th class="n">Files</th><th class="n">Rows</th><th>Last</th><th class="n">Quarantined</th></tr></thead><tbody id="assets"></tbody></table></div>
-<div class="box"><h3>Drop a visit note into the lake</h3><p class="hint">Like an EHR export: the note lands in landing/; the watcher or the next run ingests it. Here: a corrected note for an earlier visit, so the member is re-scored with the corrected values.</p><textarea id="upText" rows="9">CareBridge visit note - SYNTHETIC TEST DATA (addendum)
+<section class="box"><h2>Data lake</h2><div class="scroll"><table style="min-width:520px"><thead><tr><th scope="col">Source</th><th scope="col">Stage</th><th scope="col" class="r">Files</th><th scope="col" class="r">Rows</th><th scope="col">Last read</th><th scope="col" class="r">Held back</th></tr></thead><tbody id="assets"></tbody></table></div>
+<p class="techline tech-only">lake.data_asset · Raw = BRONZE, Cleaned = SILVER, Ready = GOLD · held back = QUARANTINED</p></section>
+<section class="box"><h2>Add a visit note</h2><p class="hint">Like an export from a doctor's system: the note lands in the lake, and the next run reads it and re-scores that member. Here, a corrected note for an earlier visit.</p>
+<label for="upText">Note text</label><textarea id="upText" rows="9">CareBridge visit note - SYNTHETIC TEST DATA (addendum)
 Appointment: S-39864
 Patient ID: 200124
 Visit date: 2026-02-08
@@ -255,22 +367,30 @@ Reason: Blood pressure review
 
 Subjective: Addendum after nurse re-measurement. Never smoker. Walks about 30 minutes 5 days a week. Sleeps about 7 hours a night.
 Objective: BMI 31.2. Waist circumference 104 cm.
-Assessment/Plan: Prediabetes (R73.03). Essential hypertension (I10).</textarea><div class="acts"><button class="btn ghost" id="upBtn">Save to landing zone</button></div><p class="mini" id="upMsg"></p></div>
+Assessment/Plan: Prediabetes (R73.03). Essential hypertension (I10).</textarea>
+<div class="acts"><button class="btn ghost" id="upBtn" type="button">Save to the lake</button></div><p class="mini" id="upMsg" role="status"></p></section>
 </div>
-</div></section>
+</main></section>
 
-<section class="view" id="v-rates" hidden><div class="band"><h2 class="big">Rates</h2><p class="hint">UC-R1-R3. Rates are dated rows; a revision ends the rates in force and starts new ones, in one statement. Earlier quotes keep their prices.</p>
-<div class="filters"><div><label for="rplan">Plan</label><select id="rplan"></select></div><div><label for="rcounty">County</label><select id="rcounty"></select></div><div><label for="ron">Rates in force on</label><input type="date" id="ron"></div></div>
-<div class="grid2">
-<div class="box"><h3>Rate card</h3><table><thead><tr><th>Age</th><th>Tobacco</th><th class="n">Monthly</th><th>Valid</th><th>Revision</th></tr></thead><tbody id="rcard"></tbody></table></div>
-<div class="box"><h3>Evidence for a revision</h3><div id="evid"></div></div>
+<!-- ============================================================ staff: rates -->
+<section class="view" id="v-rates" hidden><main class="band"><h1>Rates</h1>
+<p class="lead">Monthly rates by age and tobacco use. A revision ends today's rates and starts new ones on its effective date; quotes already given keep their price.</p>
+<div class="panel filters"><div><label for="rplan">Plan</label><select id="rplan"></select></div><div><label for="rcounty">County</label><select id="rcounty"></select></div><div><label for="ron">Rates in force on</label><input type="date" id="ron"></div></div>
+<div class="grid2" style="margin-top:16px">
+<section class="box"><div class="kh"><h2>Rate card</h2><span class="mini" id="rsince"></span></div>
+<table style="margin-top:10px"><thead><tr><th scope="col">Age</th><th scope="col" class="r">No tobacco</th><th scope="col" class="r">Tobacco</th></tr></thead><tbody id="rcard"></tbody></table></section>
+<section class="box"><h2>Why a revision is due</h2><div id="evid"></div></section>
 </div>
-<div class="box"><h3>File and publish a revision</h3>
+<section class="box"><h2>File a revision</h2>
 <div class="filters"><div><label for="rpct">Change (%)</label><input type="number" id="rpct" step="0.1" value="4.5"></div><div><label for="reff">Effective date</label><input type="date" id="reff"></div></div>
-<label for="rwhy">Rationale</label><textarea id="rwhy">Approved claim cost per month rose in the second half of 2026 (see evidence); medical trend for 2027.</textarea>
-<div class="acts"><button class="btn" id="pub">Publish revision</button></div><p class="err" id="rErr" hidden></p><div id="rDone"></div>
-<h3 style="margin-top:14px">Revision history (ods.rate_revision)</h3><table><thead><tr><th>Id</th><th>Effective</th><th>Plan</th><th class="n">Change</th><th>Status</th><th>Rationale</th></tr></thead><tbody id="revs"></tbody></table></div>
-</div></section>
+<label for="rwhy" style="margin-top:12px">Rationale</label><textarea id="rwhy" rows="2">Approved claim cost per month rose in the second half of 2026 (see evidence); medical trend for 2027.</textarea>
+<h3 style="margin:16px 0 6px">Preview</h3><p id="rprev" style="margin:0"></p>
+<div class="acts"><button class="btn" id="pub" type="button">Publish revision</button></div>
+<div id="rConfirm"></div><p class="err" id="rErr" hidden></p><div id="rDone"></div>
+<h3 style="margin:20px 0 6px">Revision history</h3>
+<div class="scroll"><table style="min-width:600px"><thead><tr><th scope="col">Revision</th><th scope="col">Effective</th><th scope="col">Plans</th><th scope="col" class="r">Change</th><th scope="col">Status</th><th scope="col">Rationale</th></tr></thead><tbody id="revs"></tbody></table></div>
+<p class="techline tech-only">ods.rate_revision · ods.plan_rate (dated rows) · one UPDATE … INSERT statement</p></section>
+</main></section>
 
 <script src="/static/app.js"></script>
 </body>

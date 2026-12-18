@@ -193,6 +193,22 @@ def doctors():
     return jsonify(uc.find_doctors(session(), a.get("specialty") or None, a.get("county") or None, a.get("day") or None))
 
 
+@app.get("/api/me/insurance")
+@requires("PATIENT")
+def my_insurance():
+    """The signed-in member's own card details, so the booking form can offer "use my saved policy"."""
+    return jsonify(uc.saved_insurance(session(), user()["party_id"]))
+
+
+@app.post("/api/insurance/check")
+@requires("PATIENT")
+def insurance_check():
+    """UC-B3: what the member would pay for this slot with these insurance details. Writes nothing."""
+    b = body()
+    b["patient_party_id"] = user()["party_id"]
+    return jsonify(uc.check_coverage(session(), b))
+
+
 @app.post("/api/appointments")
 @requires("PATIENT")
 def book():
