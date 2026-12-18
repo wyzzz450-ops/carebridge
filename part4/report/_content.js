@@ -52,7 +52,7 @@ const s1 = [
   B("**Start the application and the watcher:** `python -m app.server` (http://localhost:8000) and `python -m pipeline watch`."),
   B("**Sign in:** demo accounts `elena` (patient), `dr.ito` (doctor), `clinic` (clinic staff), `billing` (insurance billing staff) and `admin`, all with password `carebridge` (synthetic people). Guests can get a quote and search for care."),
   B("**Replay the whole demo:** `python tools/demo_scenario.py` drives the user interface with a headless browser and recreates every screenshot in this report."),
-  Note("**Added after team review (December 17-18).** Paying for a visit with the member's insurance when booking, with a coverage check first (files 12-13), and a redesigned, plainer front end. Then, at our teammates' request: sign-in with five roles and a separate dashboard for patients, hospital/clinic staff and insurance staff; a choice between consultation, follow-up, check-up and second opinion when booking; rescheduling; and searching hospitals and clinics with doctor and facility profile pages (file 14, Section 5.7)."),
+  Note("**Added after team review (December 17-18).** Paying for a visit with the member's insurance when booking, with a coverage check first (files 12-13), and a redesigned, plainer front end. Then, at our teammates' request: sign-in with five roles and a separate dashboard for patients, hospital/clinic staff and insurance staff; a choice between consultation, follow-up, check-up and second opinion when booking; rescheduling; and searching hospitals and clinics with doctor and facility profile pages (file 14, Section 5.7). Finally, database rules that keep rescheduling honest, a front-desk check-in for clinic staff, quotes that only their owner can open, and a test suite for the roles and workflows (file 15, tools/test_roles_and_workflows.py)."),
 ];
 
 // -----------------------------------------------------------------------------------------
@@ -120,6 +120,7 @@ const s3 = [
     ["B2", "ods.app_login", "Every sign-in attempt, successful or not"],
     ["B3", "appointment.visit_type, rescheduled_from", "Consultation, follow-up, check-up or second opinion; a rescheduled visit points to the one it replaced"],
     ["B4", "ix_appt_provider_time, ix_claim_submitted (partial)", "A doctor's schedule; the billing queue of submitted claims, oldest first"],
+    ["C1 (file 15)", "UNIQUE and CHECKs on rescheduled_from; deferred constraint trigger trg_appt_reschedule; appointment.checked_in_at + CHECK", "A visit can be replaced only once and never by itself; it can only replace a CANCELLED visit of the same patient (checked at COMMIT, so the order of the two writes does not matter); the front desk records arrival, and a cancelled or missed visit cannot carry a check-in"],
     ["B5", "Demo accounts", "Five synthetic users, one per role"],
   ], [900, 3700, 5480]),
   P("File 10 is now only the reference geography (51 states, 3,144 counties) taken from Part III; the model outputs that Part III loaded from SQL are produced by the pipeline instead."),
@@ -200,7 +201,7 @@ const s5 = [
     ["Guest", "Get a quote, Find care", "Quote and accept a policy as a new prospect; search doctors, hospitals and clinics; view profiles"],
     ["Patient", "My dashboard, Find care, Get a quote", "Book with a visit type, reschedule or cancel; see policies, claims, quotes, own health data and score; withdraw consent"],
     ["Doctor", "My schedule", "See visits from a week ago to three weeks ahead; mark a started visit COMPLETED or NO_SHOW; public profile"],
-    ["Clinic staff", "Clinic dashboard", "Slots per doctor (open, booked, blocked) and booked visits at their facility for 14 days; add a slot; block a free slot"],
+    ["Clinic staff", "Clinic dashboard", "Slots per doctor (open, booked, blocked) and booked visits at their facility for 14 days; add a slot; block a free slot; check a patient in on the day of the visit (a checked-in visit cannot then be cancelled, moved or marked as missed)"],
     ["Insurance billing staff", "Claims queue, Claims dashboard, Insights", "Approve, partly approve or deny submitted claims; claim statistics"],
     ["Administrator", "Pipeline & models, Rates, Insights, Claims, Users", "Run the pipeline, approve models, publish rate revisions, see users and sign-ins"],
   ], [1900, 2900, 5280], { size: 18 }),
@@ -286,7 +287,7 @@ const s7 = [
   Tbl(["Stage", "Method", "In CareBridge"], [
     ["Plan", "Use cases first; each physical structure names its query; each model names its decision and its limits", "Parts I-III use cases and workload; Part IV use-case table (Section 2.1)"],
     ["Deliver", "Everything as code in one repository; numbered SQL files run in order; a build script; a scripted end-to-end demo", "setup_db.sh, tools/reset_demo.sh, tools/demo_scenario.py"],
-    ["Test", "Constraint tests (Part II, 22; booking insurance, 7), use-case tests (14), benchmarks (Parts III, IV), NLP evaluation and challenge set, quality gate for models", "04_constraint_tests.sql, 13_booking_insurance_tests.sql, tools/test_booking_insurance.py, 09_benchmark.sql, tools/benchmark_p4.py, tools/eval_nlp.py, tools/nlp_challenge.py"],
+    ["Test", "Constraint tests (Part II, 22; booking insurance, 7), use-case tests (14 booking + 14 roles and workflows, incl. a check that every route has a sign-in and role guard), benchmarks (Parts III, IV), NLP evaluation and challenge set, quality gate for models", "04_constraint_tests.sql, 13_booking_insurance_tests.sql, tools/test_booking_insurance.py, tools/test_roles_and_workflows.py, 09_benchmark.sql, tools/benchmark_p4.py, tools/eval_nlp.py, tools/nlp_challenge.py"],
     ["Operate", "Event-driven runs with a lock; run log; drift alert; materialized-view refresh schedule; partition maintenance", "insight.pipeline_run, PSI step, refresh_materialized_views() from Part III"],
     ["Improve", "Champion vs challenger with human approval; versioned models and data", "model_version_info, model_training_asset, approvals with notes"],
   ], [1200, 4300, 4580]),
@@ -319,10 +320,10 @@ const s8 = [
 // -----------------------------------------------------------------------------------------
 const appA = [
   H1("Appendix A. Repository, archive contents and how to run"),
-  P(`Repository: ${GH} . The repository holds all four parts: part1/ (conceptual model as JSON and the generator of the baseline schema), part2/ (logical schema, sample data, constraint tests, Supabase registration), part3/ (physical design, workflow, ML, BigQuery, front-end prototype, report) and part4/ (this part). The repository is private; the course staff need to be given access (or the repository made public after grading rules allow it).`),
+  P(`Repository: ${GH} . The repository holds all four parts: part1/ (conceptual model as JSON and the generator of the baseline schema), part2/ (logical schema, sample data, constraint tests, Supabase registration), part3/ (physical design, workflow, ML, BigQuery, front-end prototype, report) and part4/ (this part). The repository is public, so the course staff can open it without an invitation.`),
   Tbl(["Path (part4/)", "Contents"], [
     ["README.md", "Requirements, quick start, Supabase instructions, demo script"],
-    ["setup_db.sh, sql/", "Build the database: 01-05 (Part II), 06-08 (Part III), 10 reference geography, 11 Part IV extension, 12-13 insurance on a booked visit and its tests, 14 roles and care features. 09 is the Part III benchmark (optional)"],
+    ["setup_db.sh, sql/", "Build the database: 01-05 (Part II), 06-08 (Part III), 10 reference geography, 11 Part IV extension, 12-13 insurance on a booked visit and its tests, 14 roles and care features, 15 rules for rescheduled visits and check-in. 09 is the Part III benchmark (optional)"],
     ["carebridge/", "cbdb.py (driver layer), cborm.py (ORM), models.py (30 mapped classes)"],
     ["pipeline/", "run.py (the module), nlp.py (NLP-RF-1), ml.py (training), prepare_nhanes.py, __main__.py (CLI)"],
     ["app/", "server.py (Flask API), services.py (use cases), static/ (front end)"],
@@ -350,7 +351,7 @@ const appB = [
   Tbl(["Method and path", "Use case", "Notes"], [
     ["GET /api/meta", "UC-Q1", "Plans with benefits, counties, specialties, latest revisions, demo identities, driver in use"],
     ["POST /api/quotes", "UC-Q2", "Body: plan, county, start date, members (existing party or new person). 201 with price lines"],
-    ["GET /api/quotes/<number>", "UC-Q2", "Quote with members and workflow events (5 statements)"],
+    ["GET /api/quotes/<number>", "UC-Q2", "Quote with members and workflow events (5 statements). Only the browser that priced the quote, or its signed-in applicant, may open, accept or decline it (404 otherwise); an existing person can be named on a quote only by that person"],
     ["POST /api/quotes/<number>/accept | /decline", "UC-Q3, Q4", "Issue the policy in one transaction; 409 if not PRESENTED or expired"],
     ["GET /api/rates, GET /api/rate-revisions/evidence", "UC-R1, R2", "Rate card in force on a date; claim trend and segment mix"],
     ["POST /api/rate-revisions", "UC-R3", "Percent, effective date, rationale; one statement replaces the rates"],
@@ -366,6 +367,7 @@ const appB = [
     ["POST /api/appointments/<n>/reschedule", "UC-B4", "Patient only; new visit points to the old one, keeps its insurance; old one cancelled"],
     ["GET /api/doctor; POST /api/doctor/appointments/<n>/completed | no_show", "UC-D1", "Doctor only; own visits only"],
     ["GET /api/clinic; POST /api/clinic/slots; POST /api/clinic/slots/block", "UC-D2", "Clinic staff only; own facility only"],
+    ["POST /api/clinic/appointments/<n>/check-in", "UC-D2", "Clinic staff only; own facility, booked visit, on the day of the visit, once"],
     ["GET /api/billing; POST /api/billing/claims/<n>", "UC-D3", "Billing staff; decision APPROVED, PARTLY_APPROVED (amount) or DENIED"],
     ["GET /api/admin/users", "UC-D4", "Administrator only"],
   ], [3600, 1200, 5280], { size: 17 }),
