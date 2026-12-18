@@ -100,6 +100,11 @@ def close_session(resp: Response):
     return resp
 
 
+@app.teardown_request
+def release_connection(_exc):
+    db.release()                       # every request runs on its own thread: give its connection back
+
+
 @app.errorhandler(uc.UseCaseError)
 def use_case_error(e):
     return jsonify(error=str(e)), e.status

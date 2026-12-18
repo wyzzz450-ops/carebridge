@@ -204,6 +204,12 @@ class _PQConnection:
             self.lib.PQfinish(self.h)
             self.h = None
 
+    def __del__(self):                          # a finished thread drops its connection: free it
+        try:
+            self.close()
+        except Exception:
+            pass
+
 
 class _Psycopg2Connection:                      # pragma: no cover - used outside the sandbox
     _ph = re.compile(r"\$(\d+)")
@@ -266,6 +272,13 @@ class Database:
             cx = self._local.cx = Connection(raw)
             cx.execute("SET search_path = \"$user\", public, extensions")
         return cx
+
+    def release(self):
+        """Close this thread's connection (the web server calls it at the end of each request)."""
+        cx = getattr(self._local, "cx", None)
+        if cx is not None:
+            self._local.cx = None
+            cx.close()
 
     @contextmanager
     def transaction(self):
