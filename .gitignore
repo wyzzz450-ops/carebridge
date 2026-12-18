@@ -6,3 +6,4 @@ part4/data_lake/silver/
 part4/data_lake/gold/
 part4/data_lake/_truth/
 part4/report/*.pdf
+part4/exports/
