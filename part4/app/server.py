@@ -16,7 +16,10 @@ import sys
 import threading
 from pathlib import Path
 
-from flask import Flask, Response, g, jsonify, request, send_from_directory
+import functools
+import secrets
+
+from flask import Flask, Response, g, jsonify, request, send_from_directory, session as cookie
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -26,10 +29,30 @@ from carebridge.cbdb import Database, DatabaseError  # noqa: E402
 from carebridge.cborm import Model, Session  # noqa: E402
 from pipeline.run import LAKE, Pipeline, approve  # noqa: E402
 
-DEMO_MEMBER = 200124          # Elena Corhon (test data): the signed-in member in this demo
-DEMO_STAFF = 13               # Priya Natarajan (test data): staff member who approves models
 db = Database()
 app = Flask(__name__, static_folder=str(Path(__file__).parent / "static"))
+app.secret_key = os.environ.get("CAREBRIDGE_SECRET") or secrets.token_hex(32)   # signs the session cookie
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+ROLES = ("PATIENT", "DOCTOR", "CLINIC_STAFF", "BILLING_STAFF", "ADMIN")
+
+
+def user() -> dict | None:
+    return cookie.get("user")
+
+
+def requires(*roles):
+    """Server-side role check: the page hides tabs, but the API is what actually enforces access."""
+    def deco(fn):
+        @functools.wraps(fn)
+        def wrapper(*a, **k):
+            u = user()
+            if u is None:
+                return jsonify(error="please sign in"), 401
+            if roles and u["role"] not in roles:
+                return jsonify(error=f"not allowed for role {u['role']}"), 403
+            return fn(*a, **k)
+        return wrapper
+    return deco
 
 
 class Enc(json.JSONEncoder):
@@ -44,6 +67,7 @@ class Enc(json.JSONEncoder):
 
 
 app.json.default = Enc().default  # type: ignore[attr-defined]
+app.json.sort_keys = False         # keep the order of option lists (e.g. visit types: Consultation first)
 
 
 @app.before_request
@@ -100,12 +124,25 @@ def index():
 @app.get("/api/meta")
 def meta():
     s = session()
-    me = s.execute("SELECT first_name || ' ' || last_name AS name FROM ods.person WHERE party_id = $1", [DEMO_MEMBER])
-    staff = s.execute("SELECT first_name || ' ' || last_name AS name FROM ods.person WHERE party_id = $1", [DEMO_STAFF])
-    return jsonify({**uc.catalogue(s), "member": {"party_id": DEMO_MEMBER, "name": me[0]["name"]},
-                    "staff": {"party_id": DEMO_STAFF, "name": staff[0]["name"]}, "driver": db.driver,
+    return jsonify({**uc.catalogue(s), "user": user(), "driver": db.driver, "visit_types": uc.VISIT_TYPES,
                     "specialties": s.execute("SELECT specialty_code, specialty_name FROM ref.specialty ORDER BY 2"),
                     "today": dt.date.today().isoformat()})
+
+
+# ---------------------------------------------------------------------------- UC-A sign in
+@app.post("/api/login")
+def login():
+    b = body()
+    u = uc.sign_in(session(), b.get("username", ""), b.get("password", ""))
+    cookie.clear()
+    cookie["user"] = u
+    return jsonify(user=u)
+
+
+@app.post("/api/logout")
+def logout():
+    cookie.clear()
+    return jsonify(ok=True)
 
 
 # ---------------------------------------------------------------------------- UC-Q quotes and policies
@@ -137,14 +174,16 @@ def rates():
 
 
 @app.get("/api/rate-revisions/evidence")
+@requires("ADMIN")
 def evidence():
     pid = request.args.get("plan_id")
     return jsonify(uc.rate_evidence(session(), int(pid) if pid else None))
 
 
 @app.post("/api/rate-revisions")
+@requires("ADMIN")
 def new_revision():
-    return jsonify(uc.publish_rate_revision(session(), body(), filed_by="Actuarial team (demo)")), 201
+    return jsonify(uc.publish_rate_revision(session(), body(), filed_by=user()["name"])), 201
 
 
 # ---------------------------------------------------------------------------- UC-B doctors
@@ -155,40 +194,126 @@ def doctors():
 
 
 @app.post("/api/appointments")
+@requires("PATIENT")
 def book():
     b = body()
-    b["patient_party_id"] = DEMO_MEMBER
+    b["patient_party_id"] = user()["party_id"]
+    b.pop("rescheduled_from", None)
     return jsonify(uc.book_visit(session(), b)), 201
 
 
 @app.post("/api/appointments/<number>/cancel")
+@requires("PATIENT")
 def cancel(number):
-    return jsonify(uc.cancel_visit(session(), number, DEMO_MEMBER))
+    return jsonify(uc.cancel_visit(session(), number, user()["party_id"]))
+
+
+@app.post("/api/appointments/<number>/reschedule")
+@requires("PATIENT")
+def reschedule(number):
+    return jsonify(uc.reschedule_visit(session(), number, user()["party_id"], body().get("slot_start"))), 201
+
+
+@app.get("/api/providers/<int:pid>/slots")
+def slots(pid):
+    return jsonify(uc.open_slots(session(), pid, int(request.args.get("days", 14))))
+
+
+# ---------------------------------------------------------------------------- UC-C hospitals, clinics, profiles
+@app.get("/api/facilities")
+def facilities():
+    a = request.args
+    return jsonify(uc.find_facilities(session(), a.get("q"), a.get("type"), a.get("county"), a.get("specialty")))
+
+
+@app.get("/api/facilities/<int:fid>")
+def facility(fid):
+    return jsonify(uc.facility_profile(session(), fid))
+
+
+@app.get("/api/providers/<int:pid>")
+def provider(pid):
+    return jsonify(uc.provider_profile(session(), pid))
 
 
 # ---------------------------------------------------------------------------- UC-M account
 @app.get("/api/me")
+@requires("PATIENT")
 def me():
-    return jsonify(uc.member_account(session(), DEMO_MEMBER))
+    return jsonify(uc.member_account(session(), user()["party_id"]))
 
 
 @app.post("/api/me/consent/revoke")
+@requires("PATIENT")
 def revoke():
-    return jsonify(uc.revoke_consent(session(), DEMO_MEMBER))
+    return jsonify(uc.revoke_consent(session(), user()["party_id"]))
 
 
 @app.post("/api/me/consent/grant")
+@requires("PATIENT")
 def grant():
-    return jsonify(uc.grant_consent(session(), DEMO_MEMBER))
+    return jsonify(uc.grant_consent(session(), user()["party_id"]))
+
+
+# ---------------------------------------------------------------------------- UC-D role dashboards
+@app.get("/api/doctor")
+@requires("DOCTOR")
+def doctor_dash():
+    return jsonify(uc.doctor_dashboard(session(), user()["party_id"]))
+
+
+@app.post("/api/doctor/appointments/<number>/<outcome>")
+@requires("DOCTOR")
+def doctor_outcome(number, outcome):
+    return jsonify(uc.set_visit_outcome(session(), number, user()["party_id"], outcome.upper()))
+
+
+@app.get("/api/clinic")
+@requires("CLINIC_STAFF")
+def clinic_dash():
+    return jsonify(uc.clinic_dashboard(session(), user()["facility_id"]))
+
+
+@app.post("/api/clinic/slots")
+@requires("CLINIC_STAFF")
+def clinic_add_slot():
+    return jsonify(uc.add_slot(session(), user()["facility_id"], body())), 201
+
+
+@app.post("/api/clinic/slots/block")
+@requires("CLINIC_STAFF")
+def clinic_block_slot():
+    return jsonify(uc.block_slot(session(), user()["facility_id"], body()))
+
+
+@app.get("/api/billing")
+@requires("BILLING_STAFF", "ADMIN")
+def billing():
+    return jsonify(uc.billing_queue(session()))
+
+
+@app.post("/api/billing/claims/<number>")
+@requires("BILLING_STAFF")
+def billing_decide(number):
+    b = body()
+    return jsonify(uc.decide_claim(session(), number, b.get("decision", ""), b.get("amount")))
+
+
+@app.get("/api/admin/users")
+@requires("ADMIN")
+def admin_users():
+    return jsonify(uc.users(session()))
 
 
 # ---------------------------------------------------------------------------- dashboards
 @app.get("/api/claims")
+@requires("BILLING_STAFF", "ADMIN")
 def claims():
     return jsonify(uc.claims_dashboard(session()))
 
 
 @app.get("/api/insights")
+@requires("ADMIN", "BILLING_STAFF")
 def insights():
     return jsonify(uc.insights(session()))
 
@@ -205,11 +330,13 @@ def _background(fn):
 
 
 @app.get("/api/admin/pipeline")
+@requires("ADMIN")
 def pipeline_overview():
     return jsonify({**uc.pipeline_overview(session()), "running": RUNNING.locked()})
 
 
 @app.post("/api/admin/pipeline/run")
+@requires("ADMIN")
 def pipeline_run():
     if RUNNING.locked():
         return jsonify(error="a pipeline run is already in progress"), 409
@@ -218,9 +345,10 @@ def pipeline_run():
 
 
 @app.post("/api/admin/models/<model_id>/approve")
+@requires("ADMIN")
 def approve_model(model_id):
     try:
-        res = approve(model_id, DEMO_STAFF, body().get("note", ""), db)
+        res = approve(model_id, user()["party_id"], body().get("note", ""), db)
     except (ValueError, LookupError) as e:
         return jsonify(error=str(e)), 409
     if model_id.startswith("T2D"):                 # score members with the newly approved model
@@ -229,6 +357,7 @@ def approve_model(model_id):
 
 
 @app.post("/api/admin/notes")
+@requires("ADMIN")
 def upload_note():
     """Staff drop a visit note into the landing zone (as an EHR export would); the pipeline picks it up."""
     b = body()
@@ -242,6 +371,7 @@ def upload_note():
 
 
 @app.get("/api/admin/sql-log")
+@requires("ADMIN")
 def sql_log():
     cx = db.connection()
     return jsonify([{"sql": q[:300], "ms": round(ms, 2)} for q, ms in cx.log[-int(request.args.get("n", 30)):]])

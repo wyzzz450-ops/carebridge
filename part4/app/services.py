@@ -5,6 +5,9 @@ UC-R  file and publish a rate revision                    (publish_rate_revision
 UC-B  find a doctor and book / cancel a visit             (find_doctors, book_visit, cancel_visit)
 UC-M  member account: policies, visits, claims, data      (member_account, revoke_consent)
 UC-P  pipeline oversight: runs, model approval            (pipeline_overview; pipeline.run.approve)
+UC-A  sign in with one of five roles                      (sign_in)
+UC-C  find hospitals and clinics, facility and doctor profiles (find_facilities, facility_profile, provider_profile)
+UC-D  role dashboards: doctor, clinic staff, billing staff, admin (doctor_dashboard, clinic_dashboard, billing_queue, users)
 """
 from __future__ import annotations
 
@@ -13,11 +16,13 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from carebridge.cbdb import DatabaseError
 from carebridge.cborm import Session, selectin
-from carebridge.models import (Appointment, BenefitCoverage, Claim, Consent, Party, Person, Plan, Policy,
+from carebridge.models import (Appointment, AppUser, BenefitCoverage, Claim, Consent, Party, Person, Plan, Policy,
                                PolicyBenefit, PolicyParty, Premium, Quote, QuoteBenefit, QuoteEvent,
-                               QuoteMember, RateRevision)
+                               QuoteMember, RateRevision, Slot)
 
 TOBACCO_FACTOR_NOTE = "tobacco users pay the tobacco rate from the rate book"
+VISIT_TYPES = {"CONSULTATION": "Consultation", "FOLLOW_UP": "Follow-up", "CHECK_UP": "Check-up",
+               "SECOND_OPINION": "Second opinion"}
 COUNTIES = {"36061": "New York County (Manhattan), NY", "36047": "Kings County (Brooklyn), NY",
             "36081": "Queens County, NY", "34017": "Hudson County, NJ"}
 
@@ -294,10 +299,14 @@ def book_visit(s: Session, req: dict) -> dict:
         raise UseCaseError("no such slot", 404)
     if slot[0]["slot_status"] != "OPEN":
         raise UseCaseError("that slot was just taken - please pick another", 409)
+    vtype = req.get("visit_type") or "CONSULTATION"
+    if vtype not in VISIT_TYPES:
+        raise UseCaseError("unknown visit type")
     num = _next_number(s, "W-", "ods.appointment", "appointment_number")
     a = s.add(Appointment(appointment_number=num, provider_party_id=pid, slot_start_time=start,
-                          patient_party_id=int(req["patient_party_id"]), visit_reason=req.get("reason") or "Consultation",
-                          status="BOOKED",
+                          patient_party_id=int(req["patient_party_id"]),
+                          visit_reason=(req.get("reason") or VISIT_TYPES[vtype]).strip()[:200],
+                          visit_type=vtype, rescheduled_from=req.get("rescheduled_from"), status="BOOKED",
                           meeting_link=f"https://meet.carebridge.example/{num}" if slot[0]["visit_mode"] == "ONLINE" else None))
     try:
         s.flush()                                    # uq_slot_one_active_booking stops double booking
@@ -306,6 +315,31 @@ def book_visit(s: Session, req: dict) -> dict:
             raise UseCaseError("that slot was just taken - please pick another", 409)
         raise
     return {"appointment": a.to_dict()}
+
+
+def reschedule_visit(s: Session, number: str, party_id: int, new_start: str) -> dict:
+    """Move a booked visit to another open slot of the same doctor: the new booking points to the old
+    one (rescheduled_from) and the old one is cancelled, in one transaction."""
+    old = s.get(Appointment, number)
+    if old is None or old.patient_party_id != party_id:
+        raise UseCaseError("unknown appointment", 404)
+    if old.status != "BOOKED":
+        raise UseCaseError(f"appointment is {old.status}; only booked visits can be rescheduled", 409)
+    old.status = "CANCELLED"
+    s.flush()                                    # frees the old slot before the new booking
+    new = book_visit(s, {"provider_party_id": old.provider_party_id, "slot_start": new_start,
+                         "patient_party_id": party_id, "reason": old.visit_reason,
+                         "visit_type": old.visit_type, "rescheduled_from": old.appointment_number})
+    return {"cancelled": number, **new}
+
+
+def open_slots(s: Session, provider_party_id: int, days: int = 14) -> list[dict]:
+    return s.execute("""
+        SELECT v.start_time, v.visit_mode, f.facility_name
+        FROM ods.v_slot_status v LEFT JOIN ods.facility f ON f.facility_id = v.facility_id
+        WHERE v.provider_party_id = $1 AND v.slot_status = 'OPEN'
+          AND v.start_time > now() AND v.start_time < now() + make_interval(days => $2)
+        ORDER BY v.start_time LIMIT 60""", [provider_party_id, days])
 
 
 def cancel_visit(s: Session, number: str, party_id: int) -> dict:
@@ -346,6 +380,7 @@ def member_account(s: Session, party_id: int) -> dict:
         "policies": [{**p.to_dict(), "plan": p.plan.plan_name,
                       "roles": sorted(r.party_role for r in roles if r.policy_id == pid)} for pid, p in pols.items()],
         "visits": [{**v.to_dict(), "doctor": v.provider.full_name if v.provider else None,
+                    "visit_type_label": VISIT_TYPES.get(v.visit_type, v.visit_type),
                     "claims": [c.to_dict() for c in v.claims]} for v in visits],
         "quotes": [{**q.to_dict(), "plan": q.plan.plan_name} for q in quotes],
         "consents": [c.to_dict() for c in consent],
@@ -430,3 +465,212 @@ def pipeline_overview(s: Session) -> dict:
                                (SELECT count(*) FROM ods.patient_risk_factor WHERE source = 'NLP_EXTRACTED')::int AS factors
                         FROM lake.document WHERE document_type = 'VISIT_NOTE'""")[0]
     return {"runs": runs, "models": models, "assets": assets, "documents": docs}
+
+
+# ------------------------------------------------------------------------------- UC-A sign-in
+def sign_in(s: Session, username: str, password: str) -> dict:
+    """Check the password against its bcrypt hash inside PostgreSQL (pgcrypto); log the attempt."""
+    username = (username or "").strip().lower()
+    row = s.execute("""SELECT u.username, u.role, u.party_id, u.facility_id,
+                              p.first_name || ' ' || p.last_name AS name,
+                              u.password_hash = crypt($2, u.password_hash) AS ok
+                       FROM ods.app_user u JOIN ods.person p ON p.party_id = u.party_id
+                       WHERE u.username = $1 AND u.active""", [username, password or ""])
+    if not row:
+        raise UseCaseError("wrong username or password", 401)
+    u = row[0]
+    s.execute("INSERT INTO ods.app_login (username, succeeded) VALUES ($1, $2) RETURNING 1", [username, u["ok"]])
+    if not u["ok"]:
+        s.commit()                              # keep the failed attempt in the log
+        raise UseCaseError("wrong username or password", 401)
+    acct = s.get(AppUser, username)
+    acct.last_login_at = dt.datetime.now().astimezone()
+    return {k: u[k] for k in ("username", "role", "party_id", "facility_id", "name")}
+
+
+def users(s: Session) -> list[dict]:
+    return s.execute("""
+        SELECT u.username, u.role, u.party_id, p.first_name || ' ' || p.last_name AS name, f.facility_name,
+               u.last_login_at, (SELECT count(*) FROM ods.app_login l WHERE l.username = u.username)::int AS logins
+        FROM ods.app_user u JOIN ods.person p ON p.party_id = u.party_id
+        LEFT JOIN ods.facility f ON f.facility_id = u.facility_id ORDER BY u.role, u.username""")
+
+
+# ------------------------------------------------------------------------------- UC-C hospitals, clinics, profiles
+def find_facilities(s: Session, q: str | None, kind: str | None, county: str | None, specialty: str | None) -> list[dict]:
+    return s.execute("""
+        SELECT f.facility_id, f.facility_name, o.org_name, o.org_type, a.city, a.county_fips, f.phone,
+               count(DISTINCT pf.provider_party_id)::int AS doctors,
+               array_agg(DISTINCT sp.specialty_name ORDER BY sp.specialty_name) AS specialties,
+               bool_or(fn.insurer_party_id IS NOT NULL) AS in_network
+        FROM ods.facility f
+        JOIN ods.organization o ON o.party_id = f.org_party_id
+        JOIN ods.postal_address a ON a.address_id = f.address_id
+        LEFT JOIN ods.provider_facility pf ON pf.facility_id = f.facility_id
+        LEFT JOIN ods.provider_specialty ps ON ps.provider_party_id = pf.provider_party_id AND ps.is_primary
+        LEFT JOIN ref.specialty sp ON sp.specialty_code = ps.specialty_code
+        LEFT JOIN ods.facility_network fn ON fn.facility_id = f.facility_id AND fn.network_status = 'IN_NETWORK'
+             AND fn.insurer_party_id = 1
+        WHERE ($1::text IS NULL OR f.facility_name ILIKE '%' || $1 || '%' OR o.org_name ILIKE '%' || $1 || '%')
+          AND ($2::text IS NULL OR o.org_type = $2) AND ($3::text IS NULL OR a.county_fips = $3)
+          AND ($4::text IS NULL OR EXISTS (SELECT 1 FROM ods.provider_facility pf2
+                 JOIN ods.provider_specialty ps2 ON ps2.provider_party_id = pf2.provider_party_id
+                 WHERE pf2.facility_id = f.facility_id AND ps2.specialty_code = $4))
+        GROUP BY f.facility_id, f.facility_name, o.org_name, o.org_type, a.city, a.county_fips, f.phone
+        ORDER BY f.facility_name LIMIT 50""", [q or None, kind or None, county or None, specialty or None])
+
+
+def facility_profile(s: Session, facility_id: int) -> dict:
+    f = s.execute("""
+        SELECT f.facility_id, f.facility_name, f.phone, o.org_name, o.org_type,
+               a.line1, a.city, a.state_code, a.postal_code, a.county_fips
+        FROM ods.facility f JOIN ods.organization o ON o.party_id = f.org_party_id
+        JOIN ods.postal_address a ON a.address_id = f.address_id WHERE f.facility_id = $1""", [facility_id])
+    if not f:
+        raise UseCaseError("unknown facility", 404)
+    docs = s.execute("""
+        SELECT d.provider_party_id, d.first_name, d.last_name, sp.specialty_name, d.consult_fee, d.in_person, d.online,
+               (SELECT count(*) FROM ods.v_slot_status v WHERE v.provider_party_id = d.provider_party_id
+                  AND v.slot_status = 'OPEN' AND v.start_time BETWEEN now() AND now() + interval '14 days')::int AS open_slots
+        FROM ods.mv_provider_directory d JOIN ref.specialty sp USING (specialty_code)
+        WHERE d.facility_id = $1 AND d.is_primary ORDER BY sp.specialty_name, d.last_name""", [facility_id])
+    nets = s.execute("""SELECT o.org_name, fn.network_status, fn.start_date FROM ods.facility_network fn
+                        JOIN ods.organization o ON o.party_id = fn.insurer_party_id
+                        WHERE fn.facility_id = $1 ORDER BY 1""", [facility_id])
+    return {"facility": f[0], "doctors": docs, "networks": nets}
+
+
+def provider_profile(s: Session, party_id: int) -> dict:
+    p = s.execute("""
+        SELECT pe.party_id, pe.first_name, pe.last_name, pr.npi, pr.practice_start_year, pr.verification_status,
+               date_part('year', current_date)::int - pr.practice_start_year AS years_in_practice
+        FROM ods.provider pr JOIN ods.person pe USING (party_id) WHERE pr.party_id = $1""", [party_id])
+    if not p:
+        raise UseCaseError("unknown doctor", 404)
+    return {"provider": p[0],
+            "specialties": s.execute("""SELECT sp.specialty_name, ps.is_primary FROM ods.provider_specialty ps
+                                        JOIN ref.specialty sp USING (specialty_code)
+                                        WHERE ps.provider_party_id = $1 ORDER BY ps.is_primary DESC""", [party_id]),
+            "facilities": s.execute("""SELECT f.facility_id, f.facility_name, a.city, pf.consult_fee, pf.in_person, pf.online
+                                       FROM ods.provider_facility pf JOIN ods.facility f USING (facility_id)
+                                       JOIN ods.postal_address a ON a.address_id = f.address_id
+                                       WHERE pf.provider_party_id = $1 ORDER BY f.facility_name""", [party_id]),
+            "visits_completed": s.execute("""SELECT count(*)::int AS n FROM ods.appointment
+                                             WHERE provider_party_id = $1 AND status = 'COMPLETED'""", [party_id])[0]["n"],
+            "slots": open_slots(s, party_id, 14)}
+
+
+# ------------------------------------------------------------------------------- UC-D role dashboards
+def doctor_dashboard(s: Session, party_id: int) -> dict:
+    sched = s.execute("""
+        SELECT a.appointment_number, a.slot_start_time, a.status, a.visit_type, a.visit_reason, a.meeting_link,
+               a.rescheduled_from, a.patient_party_id, p.first_name || ' ' || p.last_name AS patient,
+               date_part('year', age(p.date_of_birth))::int AS age
+        FROM ods.appointment a JOIN ods.person p ON p.party_id = a.patient_party_id
+        WHERE a.provider_party_id = $1 AND a.slot_start_time >= current_date - 7
+          AND a.slot_start_time < current_date + 21
+        ORDER BY a.slot_start_time""", [party_id])
+    stats = s.execute("""SELECT status, count(*)::int AS n FROM ods.appointment WHERE provider_party_id = $1
+                         GROUP BY 1 ORDER BY 1""", [party_id])
+    return {"profile": provider_profile(s, party_id)["provider"], "schedule": sched, "stats": stats}
+
+
+def set_visit_outcome(s: Session, number: str, doctor_party_id: int, outcome: str) -> dict:
+    if outcome not in ("COMPLETED", "NO_SHOW"):
+        raise UseCaseError("outcome must be COMPLETED or NO_SHOW")
+    a = s.get(Appointment, number)
+    if a is None or a.provider_party_id != doctor_party_id:
+        raise UseCaseError("not your appointment", 403)
+    if a.status != "BOOKED":
+        raise UseCaseError(f"appointment is already {a.status}", 409)
+    start = a.slot_start_time if isinstance(a.slot_start_time, dt.datetime) else dt.datetime.fromisoformat(str(a.slot_start_time))
+    if start > dt.datetime.now().astimezone():
+        raise UseCaseError("a visit can be closed only after it has started", 409)
+    a.status = outcome
+    return {"appointment": a.to_dict()}
+
+
+def clinic_dashboard(s: Session, facility_id: int) -> dict:
+    prof = facility_profile(s, facility_id)
+    today = s.execute("""
+        SELECT a.appointment_number, a.slot_start_time, a.status, a.visit_type,
+               d.first_name || ' ' || d.last_name AS doctor, p.first_name || ' ' || p.last_name AS patient
+        FROM ods.appointment a JOIN ods.appointment_slot sl
+             ON sl.provider_party_id = a.provider_party_id AND sl.start_time = a.slot_start_time
+        JOIN ods.person d ON d.party_id = a.provider_party_id JOIN ods.person p ON p.party_id = a.patient_party_id
+        WHERE sl.facility_id = $1 AND a.status = 'BOOKED' AND a.slot_start_time >= current_date
+          AND a.slot_start_time < current_date + 14
+        ORDER BY a.slot_start_time LIMIT 80""", [facility_id])
+    util = s.execute("""
+        SELECT d.first_name || ' ' || d.last_name AS doctor, v.provider_party_id,
+               count(*) FILTER (WHERE v.slot_status = 'OPEN')::int AS open,
+               count(*) FILTER (WHERE v.slot_status = 'BOOKED')::int AS booked,
+               count(*) FILTER (WHERE v.slot_status = 'BLOCKED')::int AS blocked
+        FROM ods.v_slot_status v JOIN ods.person d ON d.party_id = v.provider_party_id
+        WHERE v.facility_id = $1 AND v.start_time >= current_date AND v.start_time < current_date + 14
+        GROUP BY 1, 2 ORDER BY 1""", [facility_id])
+    return {**prof, "upcoming": today, "utilisation": util}
+
+
+def add_slot(s: Session, facility_id: int, req: dict) -> dict:
+    pid = int(req["provider_party_id"])
+    if not s.execute("SELECT 1 FROM ods.provider_facility WHERE provider_party_id = $1 AND facility_id = $2",
+                     [pid, facility_id]):
+        raise UseCaseError("that doctor does not work at your facility", 403)
+    start = dt.datetime.fromisoformat(req["start"]).astimezone()
+    if start <= dt.datetime.now().astimezone():
+        raise UseCaseError("slots must be in the future")
+    sl = s.add(Slot(provider_party_id=pid, start_time=start, end_time=start + dt.timedelta(minutes=int(req.get("minutes", 30))),
+                    visit_mode="IN_PERSON", facility_id=facility_id, availability="OPEN"))
+    s.flush()
+    return {"slot": sl.to_dict()}
+
+
+def block_slot(s: Session, facility_id: int, req: dict) -> dict:
+    sl = s.get(Slot, (int(req["provider_party_id"]), dt.datetime.fromisoformat(req["start"]).astimezone()))
+    if sl is None or sl.facility_id != facility_id:
+        raise UseCaseError("unknown slot at your facility", 404)
+    if s.execute("""SELECT 1 FROM ods.appointment WHERE provider_party_id = $1 AND slot_start_time = $2
+                    AND status = 'BOOKED'""", [sl.provider_party_id, sl.start_time]):
+        raise UseCaseError("the slot is booked: ask the patient to reschedule first", 409)
+    sl.availability = "BLOCKED"
+    return {"slot": sl.to_dict()}
+
+
+def billing_queue(s: Session) -> dict:
+    queue = s.execute("""
+        SELECT c.claim_number, c.submitted_at, c.appointment_number, v.billed_amount, v.line_count,
+               pe.first_name || ' ' || pe.last_name AS member, pl.plan_name, a.visit_type,
+               d.first_name || ' ' || d.last_name AS doctor
+        FROM ods.claim c JOIN ods.v_claim_summary v USING (claim_number)
+        JOIN ods.policy_party pp ON pp.policy_party_id = c.policy_party_id
+        JOIN ods.person pe ON pe.party_id = pp.party_id
+        JOIN ods.insurance_policy ip ON ip.policy_id = pp.policy_id JOIN ods.insurance_plan pl ON pl.plan_id = ip.plan_id
+        JOIN ods.appointment a ON a.appointment_number = c.appointment_number
+        JOIN ods.person d ON d.party_id = a.provider_party_id
+        WHERE c.status = 'SUBMITTED' ORDER BY c.submitted_at LIMIT 25""")
+    counts = s.execute("SELECT status, count(*)::int AS n FROM ods.claim GROUP BY 1 ORDER BY 1")
+    recent = s.execute("""SELECT c.claim_number, c.status, c.approved_amount, c.decided_at FROM ods.claim c
+                          WHERE c.decided_at IS NOT NULL ORDER BY c.decided_at DESC LIMIT 8""")
+    return {"queue": queue, "counts": counts, "recent": recent}
+
+
+def decide_claim(s: Session, number: str, decision: str, amount=None) -> dict:
+    c = s.get(Claim, number)
+    if c is None:
+        raise UseCaseError("unknown claim", 404)
+    if c.status != "SUBMITTED":
+        raise UseCaseError(f"claim is {c.status}; only SUBMITTED claims are decided here", 409)
+    billed = s.execute("SELECT billed_amount FROM ods.v_claim_summary WHERE claim_number = $1", [number])[0]["billed_amount"]
+    if decision == "APPROVED":
+        amt = billed
+    elif decision == "PARTLY_APPROVED":
+        amt = money(amount or 0)
+        if not (0 < amt < billed):
+            raise UseCaseError(f"a partial approval must be between 0 and the billed {billed}")
+    elif decision == "DENIED":
+        amt = Decimal("0")
+    else:
+        raise UseCaseError("decision must be APPROVED, PARTLY_APPROVED or DENIED")
+    c.status, c.approved_amount, c.decided_at = decision, amt, dt.datetime.now().astimezone()
+    return {"claim": c.to_dict(), "billed": billed}

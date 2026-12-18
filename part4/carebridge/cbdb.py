@@ -82,6 +82,35 @@ def _parse_ts(s: str):
     return dt.datetime.fromisoformat(s)
 
 
+def _text_array(s: str) -> list:
+    """Parse a PostgreSQL text[] literal such as {a,"b c",NULL}."""
+    out, cur, quoted, i, inner = [], "", False, 0, s[1:-1]
+    if not inner:
+        return []
+    while i < len(inner):
+        ch = inner[i]
+        if quoted:
+            if ch == "\\":
+                i += 1
+                cur += inner[i]
+            elif ch == '"':
+                quoted = False
+            else:
+                cur += ch
+        elif ch == '"':
+            quoted = True
+            cur = cur or ""
+            cur += ""
+        elif ch == ",":
+            out.append(None if cur == "NULL" else cur)
+            cur = ""
+        else:
+            cur += ch
+        i += 1
+    out.append(None if cur == "NULL" else cur)
+    return out
+
+
 _DECODERS = {
     16: lambda s: s == "t",                                   # bool
     20: int, 21: int, 23: int, 26: int,                        # int8, int2, int4, oid
@@ -92,6 +121,7 @@ _DECODERS = {
     114: json.loads, 3802: json.loads,                         # json, jsonb
     1007: lambda s: [None if x == "NULL" else int(x) for x in s.strip("{}").split(",") if x],   # int4[]
     1016: lambda s: [None if x == "NULL" else int(x) for x in s.strip("{}").split(",") if x],   # int8[]
+    1009: _text_array, 1015: _text_array,                                                         # text[], varchar[]
 }
 
 

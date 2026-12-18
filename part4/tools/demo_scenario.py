@@ -10,6 +10,8 @@ Scenario
   D  nothing new: a manual run reports NO_CHANGE
   E  member flows: quote -> policy; doctor search -> booking; rate revision; account; corrected note;
      consent withdrawal
+  F  roles (added after team review): sign-in, doctor and facility profiles, hospital/clinic search,
+     rescheduling, doctor, clinic-staff, billing-staff and admin dashboards
 """
 import asyncio
 import os
@@ -63,6 +65,21 @@ async def go(pg, tab):
     await pg.wait_for_timeout(1500)
 
 
+async def login(pg, username):
+    await pg.goto(f"{URL}/#login")
+    await pg.wait_for_timeout(800)
+    if await pg.locator("#signout").count():
+        await pg.click("#signout")
+        await pg.wait_for_timeout(800)
+        await pg.goto(f"{URL}/#login")
+        await pg.wait_for_timeout(800)
+    if username:
+        await pg.fill("#lu", username)
+        await pg.fill("#lp", "carebridge")
+        await pg.click("#lBtn")
+        await pg.wait_for_timeout(1200)
+
+
 async def approve(pg, model_id, note):
     await go(pg, "pipeline")
     await pg.fill(f"#n-{model_id}", note)
@@ -78,6 +95,7 @@ async def main():
         pg.on("pageerror", lambda e: print("pageerror:", e))
 
         print("A. first models await approval")
+        await login(pg, "admin")
         await go(pg, "pipeline")
         await pg.locator("#runs details summary").first.click()
         await shot(pg, "P01_pipeline_run1_validated")
@@ -123,8 +141,8 @@ async def main():
         await shot(pg, "P07_insights_v2")
 
         print("E. member and staff flows")
+        await login(pg, None)                                   # sign out: a prospect quotes as a guest
         await go(pg, "quote")
-        await pg.click("#newApp")
         await pg.fill("[data-i='0'][data-k='first_name']", "Mia")
         await pg.fill("[data-i='0'][data-k='last_name']", "Lopez")
         await pg.fill("[data-i='0'][data-k='date_of_birth']", "1990-05-04")
@@ -139,42 +157,97 @@ async def main():
         await pg.wait_for_timeout(1200)
         await shot(pg, "Q02_policy_issued")
 
+        await login(pg, None)
+        await shot(pg, "F00_sign_in", full=False)
+        await login(pg, "elena")
+        await shot(pg, "F01_patient_dashboard")
         await go(pg, "doctors")
         await pg.select_option("#spec", "207RE0101X")
-        await pg.fill("#reason", "Prediabetes follow-up")
+        await pg.select_option("#vtype", "CONSULTATION")
+        await pg.fill("#reason", "Prediabetes: first consultation")
         await pg.click("#find")
         await pg.wait_for_timeout(1200)
         await shot(pg, "B01_doctor_search")
         await pg.locator("#docs .chip").first.click()
         await pg.wait_for_timeout(1200)
         await shot(pg, "B02_booked", full=False)
+        await go(pg, "provider/100028")
+        await shot(pg, "F02_doctor_profile")
+        await go(pg, "doctors")
+        await pg.click("#modeFac")
+        await pg.select_option("#ftype", "CLINIC")
+        await pg.click("#ffind")
+        await pg.wait_for_timeout(1200)
+        await shot(pg, "F03_clinic_search")
+        await go(pg, "facility/1029")
+        await shot(pg, "F04_clinic_profile")
+        await go(pg, "account")
+        await pg.locator("[data-rs]").first.click()
+        await pg.wait_for_timeout(1200)
+        await shot(pg, "F05_reschedule_choose", full=False, el="#acct .box:nth-of-type(2)")
+        await pg.locator("[data-new]").nth(1).click()
+        await pg.wait_for_timeout(1500)
+        await shot(pg, "F06_rescheduled")
 
+        await login(pg, "admin")
         await go(pg, "rates")
         await shot(pg, "R01_rates_evidence")
         await pg.click("#pub")
         await pg.wait_for_timeout(1500)
         await shot(pg, "R02_revision_published")
+        await login(pg, None)
         await go(pg, "quote")
+        await pg.fill("[data-i='0'][data-k='first_name']", "Mia")
+        await pg.fill("[data-i='0'][data-k='last_name']", "Lopez")
+        await pg.fill("[data-i='0'][data-k='date_of_birth']", "1990-05-04")
+        await pg.click("#addM")
+        await pg.fill("[data-i='1'][data-k='first_name']", "Leo")
+        await pg.fill("[data-i='1'][data-k='last_name']", "Lopez")
+        await pg.fill("[data-i='1'][data-k='date_of_birth']", "2018-02-01")
         await pg.fill("#start", f"{time.localtime().tm_year + 1}-02-01")
         await pg.click("#price")
         await pg.wait_for_timeout(1200)
         await shot(pg, "Q03_quote_after_revision", full=False, el="aside.card")
 
+        await login(pg, "elena")
         await go(pg, "account")
         await shot(pg, "M01_account")
         n = runs()
+        await login(pg, "admin")
         await go(pg, "pipeline")
         await pg.click("#upBtn")
         wait_runs(n + 1)
+        await login(pg, "elena")
         await go(pg, "account")
         await shot(pg, "M02_account_after_corrected_note")
+
+        await login(pg, "dr.ito")
+        await shot(pg, "F07_doctor_schedule")
+        if await pg.locator("[data-out='COMPLETED']").count():
+            await pg.locator("[data-out='COMPLETED']").first.click()
+            await pg.wait_for_timeout(1200)
+        await login(pg, "clinic")
+        await pg.click("#saddBtn")
+        await pg.wait_for_timeout(1200)
+        await shot(pg, "F08_clinic_dashboard")
+        await login(pg, "billing")
+        await pg.locator("[data-d='APPROVED']").first.click()
+        await pg.wait_for_timeout(1200)
+        await pg.locator("[data-d='DENIED']").first.click()
+        await pg.wait_for_timeout(1200)
+        await shot(pg, "F09_billing_queue")
+        await go(pg, "claims")
+        await shot(pg, "C01_claims")
+        await login(pg, "admin")
+        await go(pg, "users")
+        await shot(pg, "F10_users", full=False)
+        await go(pg, "pipeline")
+        await shot(pg, "P08_pipeline_final")
+        await login(pg, "elena")
+        await go(pg, "account")
         await pg.click("#rev")
         await pg.wait_for_timeout(1200)
         await shot(pg, "M03_consent_withdrawn", full=False)
-        await go(pg, "claims")
-        await shot(pg, "C01_claims")
-        await go(pg, "pipeline")
-        await shot(pg, "P08_pipeline_final")
         await b.close()
 
 

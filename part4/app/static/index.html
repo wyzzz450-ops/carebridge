@@ -142,7 +142,7 @@ h3{margin:0 0 10px;font-size:18px}
 /* Part IV additions */
 .top .sub{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:14px;color:#eafff6}
 .top .sub b{color:#fff}
-.view[hidden]{display:none}
+.view[hidden],[hidden]{display:none !important}
 .statusbar{background:var(--ink);color:var(--bg);padding:6px max(5vw,16px);font:13px/1.4 ui-monospace,Consolas,monospace}
 .statusbar b{color:var(--em)}
 .kpi span.pill{color:#fff;font-size:12.5px}
@@ -174,15 +174,13 @@ mark{background:var(--pink);color:var(--pinkink);border-radius:3px;padding:0 2px
 <body>
 <header class="top">
 <h1>CareBridge</h1>
-<p>Health insurance and care booking, running live on the CareBridge database. Every screen reads and writes PostgreSQL through our ORM; staff screens run the data pipeline and approve models.</p>
+<p>Health insurance and care booking, running live on the CareBridge database. Sign in as a patient, doctor, clinic staff, insurance billing staff or administrator: each role has its own dashboard, and the server checks the role on every request.</p>
 <div class="sub" id="who"></div>
-<nav class="tabs" aria-label="Modules">
-<a href="#quote" data-v="quote">Get a quote</a><a href="#doctors" data-v="doctors">Find a doctor</a><a href="#account" data-v="account">My account</a><a href="#claims" data-v="claims">Claims</a><a href="#insights" data-v="insights">Insights</a><a href="#pipeline" data-v="pipeline">Pipeline &amp; models</a><a href="#rates" data-v="rates">Rates</a>
-</nav>
+<nav class="tabs" aria-label="Modules" id="tabs"></nav>
 </header>
 <div class="statusbar" id="sb" role="status">connecting...</div>
 
-<section class="view" id="v-quote">
+<section class="view" id="v-quote" hidden>
 <main class="wrap">
 <div>
 <section class="p"><h2>Choose a plan</h2><p class="hint">UC-Q1. Plans and benefits from ods.insurance_plan / ods.insurance_benefit.</p><div class="plans" id="plans"></div></section>
@@ -205,15 +203,30 @@ mark{background:var(--pink);color:var(--pinkink);border-radius:3px;padding:0 2px
 
 <section class="view" id="v-doctors" hidden>
 <div class="band">
-<h2 class="big">Find a doctor and book a visit</h2><p class="hint">UC-B1-B3. Directory: ods.mv_provider_directory; open slots: ods.v_slot_status. A partial unique index makes double booking impossible, even if two people click at once.</p>
-<div class="filters"><div><label for="spec">Specialty</label><select id="spec"></select></div><div><label for="dcounty">County</label><select id="dcounty"></select></div>
-<div><label for="dday">Day</label><input type="date" id="dday"></div><div><label for="reason">Reason</label><input type="text" id="reason" placeholder="Check-up"></div>
+<h2 class="big">Find care</h2><p class="hint">UC-B1, UC-C1. Search doctors with open slots, or hospitals and clinics; open a profile to see fees, networks and availability. Booking needs a patient sign-in; a partial unique index makes double booking impossible.</p>
+<div class="acts" role="group" aria-label="Search for"><button class="plan" style="padding:8px 14px" id="modeDoc" aria-pressed="true" type="button"><b>Doctors</b></button><button class="plan" style="padding:8px 14px" id="modeFac" aria-pressed="false" type="button"><b>Hospitals &amp; clinics</b></button></div>
+<div class="filters" id="docFilters"><div><label for="spec">Specialty</label><select id="spec"></select></div><div><label for="dcounty">County</label><select id="dcounty"></select></div>
+<div><label for="dday">Day</label><input type="date" id="dday"></div><div><label for="vtype">Visit type</label><select id="vtype"></select></div><div><label for="reason">Reason (optional)</label><input type="text" id="reason" placeholder="e.g. blood sugar results"></div>
 <div><button class="btn" id="find" type="button">Search doctors</button></div></div>
+<div class="filters" id="facFilters" hidden><div><label for="fq">Name</label><input type="text" id="fq" placeholder="hospital or clinic name"></div><div><label for="ftype">Type</label><select id="ftype"><option value="">Hospitals and clinics</option><option value="HOSPITAL">Hospitals</option><option value="CLINIC">Clinics</option></select></div>
+<div><label for="fcounty">County</label><select id="fcounty"></select></div><div><label for="fspec">Has specialty</label><select id="fspec"></select></div>
+<div><button class="btn" id="ffind" type="button">Search hospitals &amp; clinics</button></div></div>
 <div id="booked"></div><div id="docs"></div>
 </div>
 </section>
 
-<section class="view" id="v-account" hidden><div class="band"><h2 class="big">My account</h2><p class="hint">UC-M1-M3. One page, 12 SQL statements: the ORM loads related rows in batches (selectin), not one query per row.</p><div id="acct"></div></div></section>
+<section class="view" id="v-provider" hidden><div class="band" id="provBox"></div></section>
+<section class="view" id="v-facility" hidden><div class="band" id="facBox"></div></section>
+<section class="view" id="v-login" hidden><div class="band"><h2 class="big">Sign in</h2><p class="hint">UC-A1. Passwords are checked against bcrypt hashes inside PostgreSQL (pgcrypto); every attempt is logged in ods.app_login. Demo accounts (synthetic people), password <b>carebridge</b>:</p>
+<div class="slots" id="demoUsers"></div>
+<div class="filters" style="max-width:640px"><div><label for="lu">Username</label><input type="text" id="lu" autocomplete="username"></div><div><label for="lp">Password</label><input type="password" id="lp" autocomplete="current-password" style="width:100%;height:44px;font:inherit;border:1px solid #bbb;border-radius:9px;padding:0 10px"></div>
+<div><button class="btn" id="lBtn" type="button">Sign in</button></div></div><p class="err" id="lErr" hidden></p></div></section>
+<section class="view" id="v-doctor" hidden><div class="band" id="docBox"></div></section>
+<section class="view" id="v-clinic" hidden><div class="band" id="clinicBox"></div></section>
+<section class="view" id="v-billing" hidden><div class="band" id="billBox"></div></section>
+<section class="view" id="v-users" hidden><div class="band"><h2 class="big">Users and roles</h2><p class="hint">ods.app_user: one account per person and role; sign-ins from ods.app_login.</p><div class="box" id="usersBox"></div></div></section>
+
+<section class="view" id="v-account" hidden><div class="band"><h2 class="big">My dashboard</h2><p class="hint">UC-M1-M3. Policies, visits (reschedule or cancel), claims, quotes, your health data and consent. One page, 12 SQL statements: the ORM loads related rows in batches (selectin).</p><div id="acct"></div></div></section>
 
 <section class="view" id="v-claims" hidden><div class="band"><h2 class="big">Claims dashboard</h2><p class="hint">Approved claim cost per month and plan, from the materialized view ods.mv_claim_month (one query).</p>
 <div class="kpis" id="claimKpis"></div><div class="chartp" id="claimsChart"></div></div></section>

@@ -221,6 +221,8 @@ class Appointment(Model):
     status = Column(db_default=True)
     meeting_link = Column()
     booked_at = Column(db_default=True)
+    visit_type = Column(db_default=True)
+    rescheduled_from = Column()
     provider = ManyToOne("Person", ("provider_party_id",), ("party_id",))
     claims = OneToMany("Claim", ("appointment_number",), ("appointment_number",))
 
@@ -245,6 +247,28 @@ class ClaimItem(Model):
     service_description = Column()
     quantity = Column()
     amount = Column()
+
+
+class Facility(Model):
+    __table__ = "ods.facility"
+    facility_id = Column(pk=True)
+    org_party_id = Column()
+    facility_name = Column()
+    address_id = Column()
+    phone = Column()
+
+
+class AppUser(Model):
+    __table__ = "ods.app_user"
+    username = Column(pk=True)
+    password_hash = Column()
+    role = Column()
+    party_id = Column()
+    facility_id = Column()
+    active = Column(db_default=True)
+    created_at = Column(db_default=True)
+    last_login_at = Column()
+    person = ManyToOne("Person", ("party_id",), ("party_id",))
 
 
 # ---------------------------------------------------------------- lake and insight
