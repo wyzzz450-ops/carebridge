@@ -223,6 +223,7 @@ class Appointment(Model):
     booked_at = Column(db_default=True)
     visit_type = Column(db_default=True)
     rescheduled_from = Column()
+    checked_in_at = Column()             # set by the front desk when the patient arrives (sql/15)
     provider = ManyToOne("Person", ("provider_party_id",), ("party_id",))
     claims = OneToMany("Claim", ("appointment_number",), ("appointment_number",))
     insurance = ManyToOne("AppointmentInsurance", ("appointment_number",), ("appointment_number",))

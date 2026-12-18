@@ -455,8 +455,11 @@ async function loadClinic() {
     ${d.utilisation.map(u => `<tr><td>${esc(u.doctor)}</td><td class="r">${u.open}</td><td class="r">${u.booked}</td><td class="r">${u.blocked}</td></tr>`).join("")}</tbody></table></div>
     <h3 style="margin:18px 0 8px">Add an open time</h3><div class="filters"><div><label for="sdoc">Doctor</label><select id="sdoc">${d.utilisation.map(u => `<option value="${u.provider_party_id}">${esc(u.doctor)}</option>`).join("")}</select></div>
     <div><label for="sstart">Start</label><input type="datetime-local" id="sstart"></div><div><button class="btn" type="button" id="saddBtn" style="width:100%">Add</button></div></div><p class="mini" id="sMsg" aria-live="polite"></p></section>
-    <section class="box"><h2>Booked visits</h2><div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Doctor</th><th scope="col">Patient</th><th scope="col">Type</th></tr></thead><tbody>
-    ${d.upcoming.map(a => `<tr><td class="nw">${day(a.slot_start_time)}, ${time(a.slot_start_time)}</td><td>${esc(a.doctor)}</td><td>${esc(a.patient)}</td><td>${VT(a.visit_type)}</td></tr>`).join("")}</tbody></table></div></section></div>`;
+    <section class="box"><h2>Booked visits</h2><p class="hint">On the day of a visit, check the patient in when they arrive.</p><div class="scroll"><table><thead><tr><th scope="col">When</th><th scope="col">Doctor</th><th scope="col">Patient</th><th scope="col">Type</th></tr></thead><tbody>
+    ${d.upcoming.map(a => `<tr><td class="nw">${day(a.slot_start_time)}, ${time(a.slot_start_time)}${a.checked_in_at ? `<div style="margin-top:6px"><span class="pill good">✓ Arrived ${time(a.checked_in_at)}</span></div>` : new Date(a.slot_start_time).toDateString() === new Date().toDateString() ? `<div style="margin-top:6px"><button class="btn sm" type="button" data-in="${esc(a.appointment_number)}">Check in</button></div>` : ""}</td><td>${esc(a.doctor)}</td><td>${esc(a.patient)}</td><td>${VT(a.visit_type)}</td></tr>`).join("")}</tbody></table></div><p class="err" id="ciMsg" role="alert" hidden></p></section></div>`;
+  $$("#clinicBox [data-in]").forEach(b => b.onclick = async () => {
+    try { await api("POST", `/api/clinic/appointments/${b.dataset.in}/check-in`); loadClinic(); }
+    catch (e) { $("#ciMsg").textContent = e.message; $("#ciMsg").hidden = false; } });
   const t = new Date(Date.now() + 3 * 864e5); t.setHours(17, 15, 0, 0);
   $("#sstart").value = new Date(t.getTime() - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
   $("#saddBtn").onclick = async () => {

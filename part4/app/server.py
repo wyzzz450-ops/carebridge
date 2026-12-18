@@ -134,8 +134,11 @@ def meta():
 def login():
     b = body()
     u = uc.sign_in(session(), b.get("username", ""), b.get("password", ""))
+    quotes = cookie.get("quotes")                  # quotes priced before signing in stay with this browser
     cookie.clear()
     cookie["user"] = u
+    if quotes:
+        cookie["quotes"] = quotes
     return jsonify(user=u)
 
 
@@ -146,23 +149,47 @@ def logout():
 
 
 # ---------------------------------------------------------------------------- UC-Q quotes and policies
+# Anyone may price a quote, signed in or not. What a visitor may NOT do is use the quote routes to
+# look at other people: an existing person can only be named by that person (signed in as a patient),
+# and a quote can only be opened, accepted or declined from the browser that priced it or by the
+# signed-in patient who is its applicant.
+def _own_quote(number: str):
+    u = user()
+    mine = number in cookie.get("quotes", [])
+    if not mine and u is not None and u["role"] == "PATIENT":
+        mine = bool(session().execute("SELECT 1 FROM ods.quote WHERE quote_number = $1 AND prospect_party_id = $2",
+                                      [number, u["party_id"]]))
+    if not mine:
+        raise uc.UseCaseError("unknown quote", 404)
+
+
 @app.post("/api/quotes")
 def create_quote():
-    return jsonify(uc.quote_and_price(session(), body())), 201
+    b, u = body(), user()
+    for m in b.get("members") or []:
+        if isinstance(m, dict) and m.get("party_id") and not (
+                u is not None and u["role"] == "PATIENT" and str(m["party_id"]) == str(u["party_id"])):
+            raise uc.UseCaseError("sign in as a patient to add yourself; other people are added by name", 403)
+    d = uc.quote_and_price(session(), b)
+    cookie["quotes"] = (cookie.get("quotes", []) + [d["quote"]["quote_number"]])[-20:]
+    return jsonify(d), 201
 
 
 @app.get("/api/quotes/<number>")
 def get_quote(number):
+    _own_quote(number)
     return jsonify(uc.quote_detail(session(), number))
 
 
 @app.post("/api/quotes/<number>/accept")
 def accept_quote(number):
+    _own_quote(number)
     return jsonify(uc.issue_policy(session(), number)), 201
 
 
 @app.post("/api/quotes/<number>/decline")
 def decline_quote(number):
+    _own_quote(number)
     return jsonify(uc.decline_quote(session(), number))
 
 
@@ -288,6 +315,12 @@ def doctor_outcome(number, outcome):
 @requires("CLINIC_STAFF")
 def clinic_dash():
     return jsonify(uc.clinic_dashboard(session(), user()["facility_id"]))
+
+
+@app.post("/api/clinic/appointments/<number>/check-in")
+@requires("CLINIC_STAFF")
+def clinic_check_in(number):
+    return jsonify(uc.check_in(session(), user()["facility_id"], number))
 
 
 @app.post("/api/clinic/slots")

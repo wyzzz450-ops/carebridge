@@ -458,6 +458,8 @@ def reschedule_visit(s: Session, number: str, party_id: int, new_start: str) -> 
         raise UseCaseError("unknown appointment", 404)
     if old.status != "BOOKED":
         raise UseCaseError(f"appointment is {old.status}; only booked visits can be rescheduled", 409)
+    if old.checked_in_at is not None:
+        raise UseCaseError("you are already checked in for this visit", 409)
     insurance = None                             # a visit paid by insurance stays paid by the same policy
     ins = s.get(AppointmentInsurance, number)
     if ins is not None:
@@ -488,6 +490,8 @@ def cancel_visit(s: Session, number: str, party_id: int) -> dict:
         raise UseCaseError("unknown appointment", 404)
     if a.status != "BOOKED":
         raise UseCaseError(f"appointment is {a.status}", 409)
+    if a.checked_in_at is not None:
+        raise UseCaseError("you are already checked in for this visit", 409)
     a.status = "CANCELLED"
     return {"appointment": a.to_dict()}
 
@@ -734,6 +738,8 @@ def set_visit_outcome(s: Session, number: str, doctor_party_id: int, outcome: st
     start = a.slot_start_time if isinstance(a.slot_start_time, dt.datetime) else dt.datetime.fromisoformat(str(a.slot_start_time))
     if start > dt.datetime.now().astimezone():
         raise UseCaseError("a visit can be closed only after it has started", 409)
+    if outcome == "NO_SHOW" and a.checked_in_at is not None:
+        raise UseCaseError("the patient was checked in, so the visit cannot be marked as missed", 409)
     a.status = outcome
     return {"appointment": a.to_dict()}
 
@@ -741,7 +747,7 @@ def set_visit_outcome(s: Session, number: str, doctor_party_id: int, outcome: st
 def clinic_dashboard(s: Session, facility_id: int) -> dict:
     prof = facility_profile(s, facility_id)
     today = s.execute("""
-        SELECT a.appointment_number, a.slot_start_time, a.status, a.visit_type,
+        SELECT a.appointment_number, a.slot_start_time, a.status, a.visit_type, a.checked_in_at,
                d.first_name || ' ' || d.last_name AS doctor, p.first_name || ' ' || p.last_name AS patient
         FROM ods.appointment a JOIN ods.appointment_slot sl
              ON sl.provider_party_id = a.provider_party_id AND sl.start_time = a.slot_start_time
@@ -758,6 +764,25 @@ def clinic_dashboard(s: Session, facility_id: int) -> dict:
         WHERE v.facility_id = $1 AND v.start_time >= current_date AND v.start_time < current_date + 14
         GROUP BY 1, 2 ORDER BY 1""", [facility_id])
     return {**prof, "upcoming": today, "utilisation": util}
+
+
+def check_in(s: Session, facility_id: int, number: str) -> dict:
+    """The front desk records that the patient has arrived: only for a booked visit at this facility,
+    on the day of the visit, and only once. The time stamp is ods.appointment.checked_in_at (sql/15)."""
+    a = s.get(Appointment, number)
+    if a is None or not s.execute("""SELECT 1 FROM ods.appointment_slot
+                                      WHERE provider_party_id = $1 AND start_time = $2 AND facility_id = $3""",
+                                  [a.provider_party_id, a.slot_start_time, facility_id]):
+        raise UseCaseError("unknown appointment at your facility", 404)
+    if a.status != "BOOKED":
+        raise UseCaseError(f"appointment is {a.status}", 409)
+    if a.checked_in_at is not None:
+        raise UseCaseError("the patient is already checked in", 409)
+    start = a.slot_start_time if isinstance(a.slot_start_time, dt.datetime) else dt.datetime.fromisoformat(str(a.slot_start_time))
+    if start.astimezone().date() != dt.date.today():
+        raise UseCaseError("a patient can be checked in only on the day of the visit", 409)
+    a.checked_in_at = dt.datetime.now().astimezone()
+    return {"appointment": a.to_dict()}
 
 
 def add_slot(s: Session, facility_id: int, req: dict) -> dict:

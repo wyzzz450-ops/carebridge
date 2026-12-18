@@ -10,8 +10,8 @@ A working, data-driven application on the CareBridge database:
 
 | Folder | Content |
 |---|---|
-| `sql/` | 01-05 Part II, 06-09 Part III (unchanged), 10 reference geography, 11 Part IV extension, 12 insurance on a booked visit, 13 its tests, 14 sign-in, roles, visit types, rescheduling |
-| `setup_db.sh` | Builds the database from 01-08, 10-14 into an empty PostgreSQL 16 database (local or Supabase) |
+| `sql/` | 01-05 Part II, 06-09 Part III (unchanged), 10 reference geography, 11 Part IV extension, 12 insurance on a booked visit, 13 its tests, 14 sign-in, roles, visit types, rescheduling, 15 rules for rescheduled visits and check-in |
+| `setup_db.sh` | Builds the database from 01-08, 10-15 into an empty PostgreSQL 16 database (local or Supabase) |
 | `carebridge/` | `cbdb.py`, `cborm.py`, `models.py` |
 | `pipeline/` | `run.py` (the module), `nlp.py` (NLP-RF-1), `ml.py` (training), `prepare_nhanes.py`, CLI in `__main__.py` |
 | `app/` | `server.py` (Flask API), `services.py` (use cases), `static/` (front end) |
@@ -44,7 +44,7 @@ Pipeline commands: `python -m pipeline run | watch | approve MODEL --by 13 --not
 
 Evidence scripts: `python tools/eval_nlp.py`, `python tools/nlp_challenge.py`, `python tools/benchmark_p4.py`.
 
-Tests: `sql/04_constraint_tests.sql` and `sql/13_booking_insurance_tests.sql` run inside `setup_db.sh`; `python tools/test_booking_insurance.py` tests the booking use cases against the database and rolls everything back.
+Tests: `sql/04_constraint_tests.sql` and `sql/13_booking_insurance_tests.sql` run inside `setup_db.sh`; `python tools/test_booking_insurance.py` tests the booking use cases against the database and rolls everything back. `python tools/test_roles_and_workflows.py` tests rescheduling, the hospital and clinic search, the profile pages, sign-in, the role dashboards and check-in the same way, and calls every route to check its sign-in and role guard.
 
 ## Front end
 
