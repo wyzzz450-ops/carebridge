@@ -30,7 +30,7 @@ from carebridge.cbdb import Database  # noqa: E402
 SHOTS = ROOT / "figures" / "screens"
 SHOTS.mkdir(parents=True, exist_ok=True)
 URL = "http://localhost:8000"
-NHANES_SRC = Path(os.environ.get("NHANES_XPT", "/home/claude/p3/ml/bronze_nhanes"))
+NHANES_SRC = Path(os.environ.get("NHANES_XPT", "data/nhanes_xpt"))
 db = Database()
 
 

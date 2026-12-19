@@ -5,8 +5,8 @@
 # Needs NHANES_XPT (folder with the 13 *.xpt files) and PLACES_CSV (places_county_2025.csv).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-NHANES_XPT="${NHANES_XPT:-/home/claude/p3/ml/bronze_nhanes}"
-PLACES_CSV="${PLACES_CSV:-/home/claude/p3/ml/bronze_places/places_county_2025.csv}"
+NHANES_XPT="${NHANES_XPT:-data/nhanes_xpt}"
+PLACES_CSV="${PLACES_CSV:-data/places_county_2025.csv}"
 ./setup_db.sh "${CAREBRIDGE_DSN:-host=/tmp port=5433 dbname=p4 user=postgres}"
 rm -rf data_lake/landing data_lake/bronze data_lake/silver data_lake/gold data_lake/_truth
 L=data_lake/landing
