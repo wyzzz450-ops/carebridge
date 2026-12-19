@@ -70,7 +70,7 @@ const Gap = () => new Paragraph({ children: [], spacing: { after: 120 } });
 
 function Img(file, wPx, hPx, widthIn) {
   const w = widthIn * 96, h = w * hPx / wPx;
-  return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 0 },
+  return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 0 }, keepNext: true,
     children: [new ImageRun({ type: "png", data: fs.readFileSync(path.join(ROOT, file)), transformation: { width: w, height: h } })] });
 }
 function Note(t) {

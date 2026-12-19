@@ -70,7 +70,7 @@ const Gap = () => new Paragraph({ children: [], spacing: { after: 120 } });
 
 function Img(file, wPx, hPx, widthIn) {
   const w = widthIn * 96, h = w * hPx / wPx;
-  return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 0 },
+  return new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before: 120, after: 0 }, keepNext: true,
     children: [new ImageRun({ type: "png", data: fs.readFileSync(path.join(ROOT, file)), transformation: { width: w, height: h } })] });
 }
 function Note(t) {
@@ -117,7 +117,7 @@ const cover = [
       "4. The data-driven module: pipeline, unstructured data and re-training", "5. The end-to-end application, with screenshots",
       "6. Query optimization, denormalization and ORM optimizations", "7. Final reference architecture and governance (Figure 4)",
       "8. Limits, honest notes and next steps", "Appendix A. Repository, archive contents and how to run", "Appendix B. API of the web application",
-      "Appendix C. How Parts I-III lead to Part IV", "References"].map((t) => new Paragraph({ children: [new TextRun({ text: t, size: 21 })], spacing: { after: 40 } })),
+      "Appendix C. How Parts I-III lead to Part IV", "Appendix D. Every screen of the application", "References"].map((t) => new Paragraph({ children: [new TextRun({ text: t, size: 21 })], spacing: { after: 40 } })),
   Break(),
 ];
 
@@ -471,6 +471,46 @@ const appC = [
     ["III", "Physical design (partitions, indexes, materialized views), quote workflow (use cases, BPMN, quote tables), two models on NHANES and PLACES, reference architecture, front-end prototype", "The workflow is now implemented; the models are trained and governed by the pipeline; the prototype became a live application"],
   ], [700, 4900, 4480]),
 ];
+const appD = [
+  H1("Appendix D. Every screen of the application"),
+  P("The screens below were taken on December 18, 2026 from the final code in the repository, in the order of the end-to-end demo (tools/demo_scenario.py): a fresh database, the first data delivery, then every role in turn. Each is the whole page as the browser shows it at 1280 pixels wide. Section 5 explains them; this appendix shows that every screen runs. A video of the same walkthrough with captions is available from the team."),
+  H2("D.1 Administrator: pipeline, models and insights"),
+  Img("figures/walkthrough/P01_pipeline_run1_validated.png", 1280, 2618, 4.01), Caption("Screen D1. Pipeline run 1 has trained two models (T2D-LIFESTYLE-1, COUNTY-SEG-1); they pass the quality gate and wait for human approval."),
+  Img("figures/walkthrough/P02_pipeline_approved_scored.png", 1280, 1941, 5.41), Caption("Screen D2. After approval the pipeline scores the consenting members (trigger APP)."),
+  Img("figures/walkthrough/P03_insights_v1.png", 1280, 1785, 5.88), Caption("Screen D3. Insights from the approved v1 models: county segments and member diabetes risk."),
+  Img("figures/walkthrough/P04_watch_run_challenger.png", 1280, 2787, 3.77), Caption("Screen D4. A second delivery lands in the lake; the watcher retrains Model A only and registers challenger v2."),
+  Img("figures/walkthrough/P05_v2_approved_v1_retired.png", 1280, 2282, 4.60), Caption("Screen D5. v2 approved: v1 is retired and members are re-scored."),
+  Img("figures/walkthrough/P06_no_change.png", 1280, 2379, 4.41), Caption("Screen D6. A run with no new data reports NO_CHANGE and trains nothing."),
+  Img("figures/walkthrough/P07_insights_v2.png", 1280, 1785, 5.88), Caption("Screen D7. Insights with model v2."),
+  H2("D.2 Visitor and patient: quotes, policies, finding care, booking, rescheduling"),
+  Img("figures/walkthrough/Q01_quote_priced.png", 1280, 1409, 6.60), Caption("Screen D8. A visitor prices a quote for a plan, county and start date."),
+  Img("figures/walkthrough/Q02_policy_issued.png", 1280, 1409, 6.60), Caption("Screen D9. Accepting the quote issues the policy in one transaction."),
+  Img("figures/walkthrough/F00_sign_in.png", 1280, 800, 6.60), Caption("Screen D10. Sign-in page with the five roles (patient, doctor, clinic staff, billing staff, admin)."),
+  Img("figures/walkthrough/F01_patient_dashboard.png", 1280, 2147, 4.89), Caption("Screen D11. Patient dashboard (Elena)."),
+  Img("figures/walkthrough/B01_doctor_search.png", 1280, 838, 6.60), Caption("Screen D12. Find a doctor: specialty, county, day and type of visit (consultation by default)."),
+  Img("figures/walkthrough/B02_coverage_checked.png", 1280, 1470, 6.60), Caption("Screen D13. Paying with insurance: the coverage check shows what the member pays before booking."),
+  Img("figures/walkthrough/B03_booked.png", 1280, 1008, 6.60), Caption("Screen D14. The visit is booked."),
+  Img("figures/walkthrough/F02_doctor_profile.png", 1280, 827, 6.60), Caption("Screen D15. Doctor profile page."),
+  Img("figures/walkthrough/F03_clinic_search.png", 1280, 892, 6.60), Caption("Screen D16. Search for hospitals and clinics."),
+  Img("figures/walkthrough/F04_clinic_profile.png", 1280, 800, 6.60), Caption("Screen D17. Clinic profile page."),
+  Img("figures/walkthrough/F06_rescheduled.png", 1280, 2429, 4.32), Caption("Screen D18. Rescheduling: the new visit points to the old one, which is cancelled; insurance carries over."),
+  H2("D.3 Actuary: rates"),
+  Img("figures/walkthrough/R01_rates_evidence.png", 1280, 1555, 6.60), Caption("Screen D19. Rates with the model evidence behind them."),
+  Img("figures/walkthrough/R02_revision_published.png", 1280, 1712, 6.13), Caption("Screen D20. A published rate revision: dated, explained, with its evidence."),
+  Img("figures/walkthrough/Q03_quote_after_revision.png", 1280, 1409, 6.60), Caption("Screen D21. A new quote uses the revised rate at once."),
+  H2("D.4 Member account and the unstructured-data loop"),
+  Img("figures/walkthrough/M01_account.png", 1280, 2429, 4.32), Caption("Screen D22. Member account: policy, visits, claims and the latest risk score."),
+  Img("figures/walkthrough/M02_account_after_corrected_note.png", 1280, 2429, 4.32), Caption("Screen D23. After a corrected visit note lands in the lake, the pipeline re-reads it and the account shows the new score."),
+  Img("figures/walkthrough/M03_consent_withdrawn.png", 1280, 2372, 4.42), Caption("Screen D24. The patient withdraws consent: no more scoring (enforced by a trigger)."),
+  H2("D.5 Doctor, clinic staff, billing staff and administrator dashboards"),
+  Img("figures/walkthrough/F07_doctor_schedule.png", 1280, 2821, 3.72), Caption("Screen D25. Doctor dashboard: schedule and visit outcomes."),
+  Img("figures/walkthrough/F08_clinic_dashboard.png", 1280, 2341, 4.48), Caption("Screen D26. Clinic staff dashboard: doctors' times, adding an open time, booked visits for 14 days."),
+  Img("figures/walkthrough/F08b_clinic_check_in.png", 1280, 2331, 4.50), Caption("Screen D27. Front-desk check-in: the patient is marked as arrived (sql/15)."),
+  Img("figures/walkthrough/F09_billing_queue.png", 1280, 2575, 4.08), Caption("Screen D28. Billing staff: the claims queue, oldest first, with approve, partial and deny."),
+  Img("figures/walkthrough/C01_claims.png", 1280, 951, 6.60), Caption("Screen D29. Claims list."),
+  Img("figures/walkthrough/F10_users.png", 1280, 800, 6.60), Caption("Screen D30. Administrator: all accounts and roles."),
+  Img("figures/walkthrough/P08_pipeline_final.png", 1280, 2511, 4.18), Caption("Screen D31. Administrator: the full history of pipeline runs."),
+];
 const refs = [
   H1("References"),
   Ref(1, "CDC National Center for Health Statistics, NHANES August 2021-August 2023", "https://wwwn.cdc.gov/nchs/nhanes/continuousnhanes/default.aspx?Cycle=2021-2023"),
@@ -511,7 +551,7 @@ const doc = new Document({
   sections: [
     { properties: portrait, footers: { default: footer }, children: [...cover, ...s1, ...s2, ...s3, ...s4, ...s5, ...s6] },
     { properties: letterLandscape, footers: { default: footer }, children: s7fig },
-    { properties: portrait, footers: { default: footer }, children: [...s7, ...s8, ...appA, ...appB, ...appC, ...refs] },
+    { properties: portrait, footers: { default: footer }, children: [...s7, ...s8, ...appA, ...appB, ...appC, ...appD, ...refs] },
   ],
 });
 
